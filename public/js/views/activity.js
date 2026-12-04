@@ -76,7 +76,7 @@ export async function mount(root, ctx) {
       items.push({ ts: r.ts, group: 'rules', dot: bad ? 'bad' : '', text: `Rule “${r.name}” ${RUN_STATUS[r.status] || r.status}${how}`, detail: [reasonText(r.reason), r.message].filter(Boolean).join(' · '), href: '#/automations' });
     }
     for (const l of (charging && charging.log) || []) {
-      items.push({ ts: l.ts, group: 'rules', dot: l.kind === 'error' ? 'bad' : 'src-batt', text: l.kind === 'error' ? 'Battery charging had a problem' : 'Battery charging', detail: l.message, href: '#/charging' });
+      items.push({ ts: l.ts, group: 'rules', dot: l.kind === 'error' ? 'bad' : '', text: l.kind === 'error' ? 'Battery charging had a problem' : 'Battery charging', detail: l.message, href: '#/charging' });
     }
     for (const a of (actions && actions.actions) || []) {
       const who = a.automation ? `by the rule “${a.automation}”` : a.user ? `by ${a.user}` : a.source ? `from ${a.source}` : '';

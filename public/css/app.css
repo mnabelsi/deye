@@ -917,6 +917,10 @@ details#raw[open] > summary h2::after { content: ' ▾'; }
   /* A narrow screen answers "now" before the week: the battery and the next grid power lead. */
   .widget[data-type="battery"], .widget[data-type="next"] { order: -1; }
   .widget[data-type="battery"] .w-card, .widget[data-type="next"] .w-card { min-height: 240px; }
+  /* The shorter card of the pair keeps its title at the top and its figure at the bottom. */
+  .widget[data-type="next"] .w-card { display: flex; flex-direction: column; }
+  .widget[data-type="next"] .w-body { flex: 1; display: flex; flex-direction: column; }
+  .widget[data-type="next"] .w-title { margin-bottom: auto; }
   .page { padding: 26px 24px 56px; }
 }
 @media (max-width: 960px) {
@@ -967,8 +971,10 @@ details#raw[open] > summary h2::after { content: ' ▾'; }
   .grid.kpis { grid-template-columns: minmax(0, 1fr); }
 }
 /* A card too narrow for sentences keeps its figure and drops the detail. */
+.w-short { display: none; }
 @container (max-width: 260px) {
   .w-long { display: none; }
+  .w-short { display: inline; }
 }
 @container (max-width: 240px) {
   .big-num { font-size: 44px; margin-bottom: 12px; }

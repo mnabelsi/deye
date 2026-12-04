@@ -23,16 +23,17 @@ On a phone the five areas are a tab bar at the bottom; Settings is the gear in t
 
 ## Features
 
-- **Home** – a board of widgets you choose, size and arrange (**Edit** to drag, resize or remove; **Add Widget**
-  for more). The layout is saved per user. Widgets:
+- **Home** – a board of widgets you choose, size and arrange: **Edit** lets you drag them (or move them with the
+  arrow keys), pick a size, remove them and add more. The layout is saved per user. On a narrow screen the battery
+  and the next grid power always come first. Widgets:
   - **Power this week / month** – a timetable with hours across and days down, one lane each for the grid, the
     generator and solar. Past hours are solid, the hours the grid is expected are a lighter tint, and hours it was
-    expected but never came are an outline. A red line marks now; tap a day to open it and read the times.
+    expected but never came are an outline. A red line marks now; tap a day to open it and read every time.
   - **Battery** – its charge with a mark at the reserve it keeps (read from the inverter's time-of-use and Shutdown
     settings, or set by hand), whether it is charging or discharging, and how long until the reserve or full.
   - **Next grid power** – when the grid is expected, or until when it should stay, and how likely that is.
   - **Right now** – solar, home, battery, grid and generator, and since when each source has been on or off.
-  - **Where today's power came from** – today's energy by source.
+  - **Where today's power came from** – today's energy by source, including what the battery gave.
   - **Devices** and **Rules** – switch smart devices and pause or resume rules without leaving Home.
   - **Power today**, **Recent activity**, and **Power flow** (the animated diagram with a breakdown of where solar
     goes and what feeds the home; a **W / A** toggle shows watts or amps).

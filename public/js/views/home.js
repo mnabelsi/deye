@@ -32,6 +32,12 @@ const clockIn = (timeZone) => {
   }
   return (ts) => fmt.format(new Date(ts * 1000));
 };
+// The time estimate inside the battery's status sentence, said on its own.
+const ETA = [
+  [/full in about (.+?) at this rate/, (x) => `Full in about ${x}`],
+  [/reaches it in about (.+?) at this rate/, (x) => `About ${x} to the reserve`],
+  [/about (.+? to \d+%) at this rate/, (x) => `About ${x}`],
+];
 const toggleHtml = (on, attrs, disabled, label) =>
   `<button type="button" class="toggle ${on ? 'on' : ''}" role="switch" aria-checked="${on}" aria-label="${esc(label)}" ${attrs} ${disabled ? 'disabled' : ''}><span></span></button>`;
 
@@ -129,12 +135,21 @@ const WIDGETS = {
         const rest = String(m.batt.status || '').replace(/^(Charging|Discharging|Standing by)(, |; |$)/, '');
         const detail = rest ? rest.charAt(0).toUpperCase() + rest.slice(1) : '';
         const reserve = m.batt.reserveText ? m.batt.reserveText.charAt(0).toUpperCase() + m.batt.reserveText.slice(1) : '';
+        // A card too narrow for the sentences keeps the one figure that matters: how long is left.
+        let eta = '';
+        for (const [re, say] of ETA) {
+          const hit = re.exec(String(m.batt.status || ''));
+          if (hit) {
+            eta = say(hit[1]);
+            break;
+          }
+        }
         body.innerHTML = `
           <div class="w-title">Battery</div>
           <div class="big-num">${esc(fmtNumber(m.soc, 0))}<small>%</small></div>
           <div class="meter${low ? ' low' : ''}" role="img" aria-label="Battery at ${esc(fmtNumber(m.soc, 0))}%${r !== null ? `, reserve ${esc(fmtNumber(r, 0))}%` : ''}">
             <span style="width:${Math.max(0, Math.min(100, m.soc))}%"></span>${r !== null ? `<i style="left:${Math.max(0, Math.min(100, r))}%"></i>` : ''}</div>
-          <p class="w-note"><b>${esc(doing)}</b><span class="w-long">${detail ? ` · ${esc(detail)}` : ''}${reserve ? `<br>${esc(reserve)}.` : ''}</span></p>`;
+          <p class="w-note"><b${eta ? ' class="w-long"' : ''}>${esc(doing)}</b>${eta ? `<b class="w-short">${esc(eta)}</b>` : ''}<span class="w-long">${detail ? ` · ${esc(detail)}` : ''}${reserve ? `<br>${esc(reserve)}.` : ''}</span></p>`;
       }
       return { refresh };
     },
