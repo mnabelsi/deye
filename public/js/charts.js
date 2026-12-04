@@ -155,7 +155,10 @@ export function createTimeChart(el, opts = {}) {
         splitLine: { lineStyle: { color: t.grid, width: 1, type: 'solid' } },
       });
       const labelEnds = p.series.length <= 4 && type !== 'bar' && !state.opts.noEndLabels && wide;
-      p.series.forEach((s) => {
+      // With a few lines, each one drawn later is thinner than the one before, so two readings
+      // that run along the same path still both show.
+      const taper = p.series.length > 1 && p.series.length <= 5;
+      p.series.forEach((s, order) => {
         legendNames.push(s.name);
         const base = {
           id: String(s.id),
@@ -164,6 +167,7 @@ export function createTimeChart(el, opts = {}) {
           yAxisIndex: i,
           data: type === 'bar' ? s.data : withGaps(s.data),
           color: s.color,
+          z: s.z || 2,
           emphasis: { focus: 'series' },
           animationDuration: 300,
         };
@@ -179,7 +183,7 @@ export function createTimeChart(el, opts = {}) {
             symbolSize: 8,
             sampling: 'lttb',
             connectNulls: false,
-            lineStyle: { width: 2, cap: 'round', join: 'round' },
+            lineStyle: { width: s.width || (taper ? 2 + 0.7 * (p.series.length - 1 - order) : 2), cap: 'round', join: 'round' },
             itemStyle: { borderColor: t.surface, borderWidth: 2 },
             areaStyle: type === 'area' ? { opacity: 0.12 } : undefined,
             endLabel: labelEnds

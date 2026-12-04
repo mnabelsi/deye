@@ -11,6 +11,17 @@ const RUN_STATUS = { ok: 'ran', partial: 'ran, partly', failed: 'failed', nothin
 const RUN_BRANCH = { else: 'otherwise actions', enforce: 'put back', test: 'run by hand' };
 const MSG_STATUS = { sent: 'Message sent', partial: 'Message partly sent', failed: 'Message not sent', pending: 'Message sending', held: 'Message held for quiet hours', skipped: 'Message not sent' };
 
+// A rule run stores why it ran as lines marked with a tick, a cross or a question mark. Here they
+// are said in words.
+const REASON_MARK = { '✓': 'Met', '✗': 'Not met', '?': 'Not known' };
+const reasonText = (reason) =>
+  String(reason || '')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => (REASON_MARK[line[0]] ? `${REASON_MARK[line[0]]}: ${line.slice(1).trim()}` : line))
+    .join(' · ');
+
 const settled = async (p) => {
   try {
     return await p;
@@ -62,19 +73,19 @@ export async function mount(root, ctx) {
     for (const r of (autos && autos.runs) || []) {
       const bad = r.status === 'failed';
       const how = RUN_BRANCH[r.branch] ? ` (${RUN_BRANCH[r.branch]})` : '';
-      items.push({ ts: r.ts, group: 'rules', dot: bad ? 'off' : 'custom', text: `Rule “${r.name}” ${RUN_STATUS[r.status] || r.status}${how}`, detail: [r.reason, r.message].filter(Boolean).join(' · '), href: '#/automations' });
+      items.push({ ts: r.ts, group: 'rules', dot: bad ? 'bad' : '', text: `Rule “${r.name}” ${RUN_STATUS[r.status] || r.status}${how}`, detail: [reasonText(r.reason), r.message].filter(Boolean).join(' · '), href: '#/automations' });
     }
     for (const l of (charging && charging.log) || []) {
-      items.push({ ts: l.ts, group: 'rules', dot: l.kind === 'error' ? 'off' : l.kind === 'start' ? 'up' : 'custom', text: l.kind === 'error' ? 'Battery charging had a problem' : 'Battery charging', detail: l.message, href: '#/charging' });
+      items.push({ ts: l.ts, group: 'rules', dot: l.kind === 'error' ? 'bad' : 'src-batt', text: l.kind === 'error' ? 'Battery charging had a problem' : 'Battery charging', detail: l.message, href: '#/charging' });
     }
     for (const a of (actions && actions.actions) || []) {
       const who = a.automation ? `by the rule “${a.automation}”` : a.user ? `by ${a.user}` : a.source ? `from ${a.source}` : '';
-      items.push({ ts: a.ts, group: 'devices', dot: a.status === 'ok' ? '' : 'off', text: `${a.device}: ${a.summary}${a.status === 'ok' ? '' : ' (failed)'}`, detail: [who, a.message].filter(Boolean).join(' · '), href: `#/smart?id=${encodeURIComponent(a.deviceId)}` });
+      items.push({ ts: a.ts, group: 'devices', dot: a.status === 'ok' ? '' : 'bad', text: `${a.device}: ${a.summary}${a.status === 'ok' ? '' : ' (failed)'}`, detail: [who, a.message].filter(Boolean).join(' · '), href: `#/smart?id=${encodeURIComponent(a.deviceId)}` });
     }
     for (const n of (notes && notes.log) || []) {
       const bad = n.status === 'failed';
       const to = n.to && n.to.length ? ` to ${n.to.join(', ')}` : '';
-      items.push({ ts: n.sentTs || n.ts, group: 'messages', dot: bad ? 'off' : '', text: `${MSG_STATUS[n.status] || 'Message'}${to}`, detail: [n.ruleName, String(n.text || '').split('\n')[0], bad ? n.message : ''].filter(Boolean).join(' · '), href: '#/notifications' });
+      items.push({ ts: n.sentTs || n.ts, group: 'messages', dot: bad ? 'bad' : '', text: `${MSG_STATUS[n.status] || 'Message'}${to}`, detail: [n.ruleName, String(n.text || '').split('\n')[0], bad ? n.message : ''].filter(Boolean).join(' · '), href: '#/notifications' });
     }
     st.items = items.filter((x) => x.ts >= from).sort((a, b) => b.ts - a.ts);
     st.loading = false;

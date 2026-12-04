@@ -56,8 +56,8 @@
   --generator: #ff7a00;
   --discharge: #248a3d;
   /* Categorical slots for user-selected series, assigned in fixed order. */
-  --s1: #0071e3; --s2: #ff7a00; --s3: #34c759; --s4: #af52de;
-  --s5: #ff2d55; --s6: #30b0c7; --s7: #a2845e; --s8: #5856d6;
+  --s1: #af52de; --s2: #30b0c7; --s3: #ff2d55; --s4: #a2845e;
+  --s5: #8e8e93; --s6: #00a89d; --s7: #7a5195; --s8: #5fa8b8;
   --chart-grid: rgba(60, 60, 67, 0.1);
   --chart-axis: rgba(60, 60, 67, 0.29);
 
@@ -108,8 +108,8 @@
     --export: #40c8e0;
     --generator: #ff9f0a;
     --discharge: #63e6a4;
-    --s1: #0a84ff; --s2: #ff9f0a; --s3: #30d158; --s4: #bf5af2;
-    --s5: #ff375f; --s6: #40c8e0; --s7: #ac8e68; --s8: #7d7aff;
+    --s1: #bf5af2; --s2: #40c8e0; --s3: #ff375f; --s4: #ac8e68;
+    --s5: #98989d; --s6: #63e6e2; --s7: #a47bc4; --s8: #7fc4d4;
     --chart-grid: rgba(84, 84, 88, 0.45);
     --chart-axis: rgba(120, 120, 128, 0.6);
     --shadow-lg: 0 12px 44px rgba(0, 0, 0, 0.6), 0 0 0 0.5px rgba(255, 255, 255, 0.12);
@@ -150,8 +150,8 @@
   --export: #40c8e0;
   --generator: #ff9f0a;
   --discharge: #63e6a4;
-  --s1: #0a84ff; --s2: #ff9f0a; --s3: #30d158; --s4: #bf5af2;
-  --s5: #ff375f; --s6: #40c8e0; --s7: #ac8e68; --s8: #7d7aff;
+  --s1: #bf5af2; --s2: #40c8e0; --s3: #ff375f; --s4: #ac8e68;
+  --s5: #98989d; --s6: #63e6e2; --s7: #a47bc4; --s8: #7fc4d4;
   --chart-grid: rgba(84, 84, 88, 0.45);
   --chart-axis: rgba(120, 120, 128, 0.6);
   --shadow-lg: 0 12px 44px rgba(0, 0, 0, 0.6), 0 0 0 0.5px rgba(255, 255, 255, 0.12);
@@ -224,10 +224,10 @@ svg { flex-shrink: 0; }
 .nav svg { width: 18px; height: 18px; color: var(--primary); stroke-width: 1.8; }
 :root[data-theme="dark"] .nav svg { color: var(--link); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .nav svg { color: var(--link); } }
-.sidebar-foot { margin-top: auto; display: flex; flex-direction: column; gap: 6px; padding: 0 4px; }
-.collector-pill { display: flex; align-items: center; gap: 8px; padding: 0 8px; font-size: 13px; color: var(--text-2); }
+.sidebar-foot { margin-top: auto; display: flex; flex-direction: column; gap: 6px; }
+.collector-pill { display: flex; align-items: center; gap: 8px; padding: 0 12px; font-size: 13px; color: var(--text-2); }
 .foot-row { display: flex; align-items: center; gap: 2px; }
-.foot-row .who { flex: 1; min-width: 0; padding: 0 8px; font-size: 13px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.foot-row .who { flex: 1; min-width: 0; padding: 0 12px; font-size: 13px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-3); flex-shrink: 0; }
 .dot.ok { background: var(--battery); }
 .dot.warn { background: #ff9500; }
@@ -474,6 +474,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .series-pill .swatch { width: 10px; height: 10px; border-radius: 50%; }
 .series-pill .x { border: 0; background: transparent; color: var(--text-2); cursor: pointer; padding: 0 4px; font-size: 15px; line-height: 1; }
 .series-pill .x:hover { color: var(--danger); }
+.series-pill .x svg { display: block; width: 12px; height: 12px; stroke-width: 2.4; }
 
 /* ---------- Devices ---------- */
 .device-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
@@ -490,7 +491,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .login-brand img { width: 28px; height: 28px; }
 .login-card h1 { font-size: 28px; margin-bottom: 6px; }
 .login-card form { display: flex; flex-direction: column; gap: 14px; margin-top: 22px; }
-.login-card .btn { height: 44px; border-radius: 12px; font-size: 16px; margin-top: 4px; }
+.login-card .btn { height: 44px; border-radius: 22px; font-size: 16px; margin-top: 4px; }
 .login-card input[type="text"], .login-card input[type="password"] { height: 44px; font-size: 16px; }
 .form-error { color: var(--danger); font-size: 13px; }
 .form-error:empty { display: none; }
@@ -624,13 +625,13 @@ details#raw[open] > summary h2::after { content: ' ▾'; }
 .ev-list { max-height: 900px; }
 .ev-list li { grid-template-columns: 46px 10px minmax(0, 1fr); gap: 10px; align-items: baseline; }
 .ev-list li.ev-day { display: block; position: sticky; top: 0; background: var(--surface); color: var(--text-2); font-weight: 600; font-size: 13px; padding: 12px 4px 6px; }
-.ev-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--text-3); align-self: center; }
-.ev-dot.on { background: var(--battery); }
-.ev-dot.off { background: var(--now); }
-.ev-dot.up { background: var(--battery); }
-.ev-dot.down { background: #ff9500; }
-.ev-dot.custom { background: var(--grid); }
-.ev-dot.custom.end { background: transparent; box-shadow: inset 0 0 0 2px var(--grid); }
+/* A dot is its source's colour: filled when the source came on, hollow when it went off. Red is a failure. */
+.ev-dot { width: 9px; height: 9px; border-radius: 50%; color: var(--text-3); background: currentColor; align-self: center; }
+.ev-dot.src-grid { color: var(--grid); }
+.ev-dot.src-gen { color: var(--generator); }
+.ev-dot.src-batt { color: var(--battery); }
+.ev-dot.bad { color: var(--now); }
+.ev-dot.hollow { background: transparent; box-shadow: inset 0 0 0 2px currentColor; }
 
 .fc { display: grid; gap: 14px; }
 .fc-row { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 12px; align-items: start; }
@@ -802,6 +803,9 @@ details#raw[open] > summary h2::after { content: ' ▾'; }
 .w-tools button { width: 30px; height: 30px; border: 0; border-radius: 50%; background: transparent; color: var(--link); display: grid; place-items: center; cursor: pointer; font: 600 12px var(--font); }
 .w-tools button:hover { background: var(--fill); }
 .w-tools button.rm { color: var(--danger); }
+.w-size { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--text-2); }
+.w-size select { width: auto; height: 28px; min-height: 0; border: 0; border-radius: 14px; background-color: var(--surface); color: var(--link); font: 600 12px var(--font); padding: 0 26px 0 10px; }
+.w-card.tint .w-size { color: #fff; }
 .w-tools button svg { width: 16px; height: 16px; }
 .w-tools .w-grip { cursor: grab; touch-action: none; color: var(--text-2); margin-right: auto; width: 44px; }
 .dash.editing .w-tools { display: flex; }
@@ -826,10 +830,14 @@ details#raw[open] > summary h2::after { content: ' ▾'; }
 .tt { --label: 96px; --lanes: 3; }
 .tt-key { margin-left: auto; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--text-2); }
 .tt-key span { white-space: nowrap; }
-.tt-key i { display: inline-block; width: 14px; height: 8px; border-radius: 3px; margin-right: 6px; }
-.tt-key .k { background: var(--grid); }
-.tt-key .g { background: var(--generator); }
-.tt-key .s { background: var(--solar); }
+.tt-key i, .tt-times i { display: inline-block; width: 14px; height: 8px; border-radius: 3px; margin-right: 6px; }
+.tt-key .k, .tt-times .k { background: var(--grid); }
+.tt-key .g, .tt-times .g { background: var(--generator); }
+.tt-key .s, .tt-times .s { background: var(--solar); }
+/* An open day lists every time in words under its lanes. */
+.tt-times { display: none; grid-column: 2; flex-wrap: wrap; align-content: flex-start; gap: 2px 18px; min-height: 54px; padding: 0 0 12px; font-size: 13px; line-height: 1.5; color: var(--text-2); }
+.tt-day.open .tt-times { display: flex; }
+.tt-times b { font-weight: 600; color: var(--text); }
 .tt-hours, .tt-day { display: grid; grid-template-columns: var(--label) minmax(0, 1fr); }
 .tt-hours > div { position: relative; height: 22px; }
 .tt-hours span { position: absolute; left: calc(var(--h) / 24 * 100%); transform: translateX(-50%); font-size: 11px; font-weight: 500; color: var(--text-2); }
@@ -853,16 +861,14 @@ details#raw[open] > summary h2::after { content: ' ▾'; }
 .ln.k { background: var(--grid); color: var(--on-grid); }
 .ln.g { background: var(--generator); color: #1d1d1f; }
 .ln.s { background: var(--solar); color: #1d1d1f; }
-.ln.f, .tt-key i.f { background: color-mix(in srgb, var(--grid) 16%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--grid) 58%, transparent); }
+.ln.f, .tt-key i.f, .tt-times i.f { background: color-mix(in srgb, var(--grid) 16%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--grid) 58%, transparent); }
 .ln.f { color: color-mix(in srgb, var(--grid) 55%, var(--text)); }
-.ln.m, .tt-key i.m { background: transparent; box-shadow: inset 0 0 0 1.5px var(--text-3); }
-.ln.m { color: var(--text-2); }
+.ln.m, .tt-key i.m, .tt-times i.m { background: transparent; box-shadow: inset 0 0 0 1.5px var(--text-3); }
+.ln.m { color: var(--text-2); min-width: 7px; }
 .ln b { display: none; font-size: 12px; font-weight: 600; line-height: 22px; padding: 0 6px; white-space: nowrap; }
-.ln b span { display: none; }
-/* An open day writes the times on its lanes, as much as each lane has room for. */
-@container lane (min-width: 46px) { .tt-day.open .ln:not(.m) b { display: block; } }
+/* An open day also writes a lane's times on the lane itself, when the whole range fits. */
 @container lane (min-width: 60px) { .tt-day.open .ln.m b { display: block; } }
-@container lane (min-width: 88px) { .ln b span { display: inline; } }
+@container lane (min-width: 86px) { .tt-day.open .ln:not(.m) b { display: block; } }
 .tt-day.open .tt-lanes { height: calc(18px + var(--lanes) * 34px); }
 .tt-day.open .ln { top: calc(14px + var(--i) * 34px); height: 22px; border-radius: 7px; }
 .tt-now { position: absolute; top: -4px; bottom: -4px; left: calc(var(--n) / 1440 * 100%); border-left: 2px solid var(--now); pointer-events: none; z-index: 2; }
@@ -879,7 +885,8 @@ details#raw[open] > summary h2::after { content: ' ▾'; }
 .tt.month .tt-day:not(.open) .tt-label small { display: none; }
 .tt.month .tt-day:not(.open) .tt-label em { min-width: 20px; height: 20px; font-size: 12px; }
 @container (max-width: 640px) {
-  .tt { --label: 62px; }
+  .tt { --label: 76px; }
+  .tt-times { grid-column: 1 / -1; }
   .tt-key { margin-left: 0; flex-basis: 100%; }
   .tt-hours span:nth-child(even) { display: none; }
   .tt-lanes { background-size: 25% 100%; }
@@ -907,6 +914,9 @@ details#raw[open] > summary h2::after { content: ' ▾'; }
   .dash { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .widget[data-size="s"] { --w: 3; }
   .widget[data-size="m"], .widget[data-size="l"], .widget[data-size="xl"] { --w: 6; }
+  /* A narrow screen answers "now" before the week: the battery and the next grid power lead. */
+  .widget[data-type="battery"], .widget[data-type="next"] { order: -1; }
+  .widget[data-type="battery"] .w-card, .widget[data-type="next"] .w-card { min-height: 240px; }
   .page { padding: 26px 24px 56px; }
 }
 @media (max-width: 960px) {
@@ -931,6 +941,9 @@ details#raw[open] > summary h2::after { content: ' ▾'; }
   .dash { column-gap: 14px; }
   .widget { padding-bottom: 14px; }
   .widget[data-size] { --w: 6; }
+  .widget[data-type="battery"], .widget[data-type="next"] { --w: 3; }
+  .widget[data-type="battery"] .w-card, .widget[data-type="next"] .w-card { min-height: 164px; }
+  .w-size { display: none; }
   .w-card, .card { padding: 16px 16px 18px; }
   .w-card.flush .w-head, .w-card.flush .w-body > .w-title { padding-left: 16px; padding-right: 16px; }
   .w-card.flush .g-row { margin-left: 16px; padding-right: 16px; }
@@ -952,6 +965,15 @@ details#raw[open] > summary h2::after { content: ' ▾'; }
 }
 @media (max-width: 340px) {
   .grid.kpis { grid-template-columns: minmax(0, 1fr); }
+}
+/* A card too narrow for sentences keeps its figure and drops the detail. */
+@container (max-width: 260px) {
+  .w-long { display: none; }
+}
+@container (max-width: 240px) {
+  .big-num { font-size: 44px; margin-bottom: 12px; }
+  .big-num small { font-size: 22px; }
+  .next-value { font-size: 28px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }

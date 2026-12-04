@@ -3,7 +3,7 @@
 // never came an outline. Data comes from /api/event-log/timetable.
 import { esc } from './util.js';
 
-const MIN_MISSED = 30; // minutes; shorter misses are noise from readings a few minutes apart
+const MIN_MISSED = 45; // minutes; shorter misses are noise from readings a few minutes apart
 
 const pad = (n) => String(n).padStart(2, '0');
 export const hm = (min) => {
@@ -89,6 +89,12 @@ export function laneList(data) {
   ].filter(Boolean);
 }
 
+/** The date (YYYY-MM-DD) of today's row, or null when today is not in the data. */
+export function todayDate(data) {
+  const d = data.days.find((x) => data.now >= x.start && data.now < x.end);
+  return d ? d.date : null;
+}
+
 /** Figures for the footer: grid hours, the longest cut and how well the forecast has done. */
 export function summary(data) {
   const rows = data.days.map((d) => dayModel(data, d)).filter((r) => !r.future);
@@ -107,18 +113,20 @@ export function summary(data) {
 
 /**
  * The timetable's HTML. `open` is a Set of dates (YYYY-MM-DD) whose rows are tall; `mode` is
- * 'week' or 'month'.
+ * 'week' or 'month'. An open row lists every time in words under its lanes, so the times never
+ * depend on how wide a lane happens to be.
  */
 export function timetableHtml(data, { mode = 'week', open = new Set() } = {}) {
   const lanes = laneList(data);
   const index = Object.fromEntries(lanes.map((l, i) => [l.key, i]));
   const gridName = (data.names && data.names.grid) || 'Grid';
+  const genName = (data.names && data.names.generator) || 'Generator';
   const fmtDay = (d, opts) => new Intl.DateTimeFormat(undefined, { timeZone: 'UTC', ...opts }).format(new Date(d.day * 86400000));
   const lane = (cls, key, [s, e], title, text) =>
     `<span class="ln ${cls}" style="--i:${index[key]};--s:${s.toFixed(1)};--e:${e.toFixed(1)}" title="${esc(title)}">${text || ''}</span>`;
   const times = ([s, e]) => `${hm(s)}–${e >= 1439.5 ? '24:00' : hm(e)}`;
-  // Start and end are separate so a short lane can show the start alone (the stylesheet decides).
-  const label = ([s, e]) => `<b>${hm(s)}<span>–${e >= 1439.5 ? '24:00' : hm(e)}</span></b>`;
+  const label = (x) => `<b>${times(x)}</b>`;
+  const listed = (cls, name, list) => (list.length ? `<span><i class="${cls}"></i><b>${esc(name)}</b> ${list.map(times).join(', ')}</span>` : '');
 
   // A long view starts at the first day that has readings, not with weeks of empty rows.
   const models = data.days.map((d) => dayModel(data, d));
@@ -128,27 +136,37 @@ export function timetableHtml(data, { mode = 'week', open = new Set() } = {}) {
     const d = r.day;
     const isOpen = open.has(d.date);
     const parts = [];
+    const said = [];
     if (index.grid !== undefined) {
       for (const x of r.grid) parts.push(lane('k', 'grid', x, `${gridName} on ${times(x)}`, label(x)));
       for (const x of r.missed) parts.push(lane('k m', 'grid', x, `${gridName} was expected ${times(x)} and did not come`, '<b>missed</b>'));
       for (const x of r.ahead) parts.push(lane('k f', 'grid', x, `${gridName} expected ${times(x)}`, label(x)));
+      said.push(listed('k', gridName, r.grid), listed('f', 'Expected', r.ahead), listed('m', 'Missed', r.missed));
     }
-    if (index.generator !== undefined) for (const x of r.generator) parts.push(lane('g', 'generator', x, `${data.names.generator} on ${times(x)}`, label(x)));
-    if (index.solar !== undefined) for (const x of r.solar) parts.push(lane('s', 'solar', x, `Solar producing ${times(x)}`, label(x)));
+    if (index.generator !== undefined) {
+      for (const x of r.generator) parts.push(lane('g', 'generator', x, `${genName} on ${times(x)}`, label(x)));
+      said.push(listed('g', genName, r.generator));
+    }
+    if (index.solar !== undefined) {
+      for (const x of r.solar) parts.push(lane('s', 'solar', x, `Solar producing ${times(x)}`, label(x)));
+      said.push(listed('s', 'Solar', r.solar));
+    }
     if (r.today) parts.push(`<span class="tt-now${r.nowMin > 1290 ? ' flip' : ''}" style="--n:${r.nowMin.toFixed(1)}"><b>${hm(r.nowMin)}</b></span>`);
+    const words = said.filter(Boolean).join('') || `<span>${r.future ? 'No forecast for this day yet.' : r.today ? 'Nothing recorded yet today.' : 'No readings for this day.'}</span>`;
 
     let note;
     if (r.future) note = r.ahead.length ? `${hours(total(r.ahead))} expected` : 'No forecast';
     else if (r.today) note = 'Today';
     else if (r.knownMin < 60) note = 'No readings';
     else if (index.grid === undefined) note = '';
-    else note = `${hours(r.gridMin)} grid`;
+    else note = `${esc(gridName)} ${hours(r.gridMin)}`;
     const name = r.today
       ? `<span>${esc(fmtDay(d, { weekday: 'short' }))}</span><em>${esc(fmtDay(d, { day: 'numeric' }))}</em>`
       : `<span>${esc(fmtDay(d, { weekday: 'short' }))}</span> ${esc(fmtDay(d, { day: 'numeric' }))}`;
     return `<button type="button" class="tt-day${isOpen ? ' open' : ''}${r.today ? ' today' : ''}" data-date="${d.date}" aria-expanded="${isOpen}" aria-label="${esc(fmtDay(d, { weekday: 'long', day: 'numeric', month: 'long' }))}">
       <span class="tt-label">${name}<small>${note}</small></span>
       <span class="tt-lanes">${parts.join('')}</span>
+      <span class="tt-times">${words}</span>
     </button>`;
   });
 

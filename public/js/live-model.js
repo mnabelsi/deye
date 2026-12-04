@@ -92,12 +92,12 @@ export const duration = (hours) => {
 // Where the reserve comes from, e.g. "reserve 35% (time of use 17:00–21:00)".
 export function reserveText(info, names, sourceAvailable) {
   if (info.reserve === null) return '';
-  const r = `reserve ${fmtNumber(info.reserve, 0)}%`;
+  const r = `keeps ${fmtNumber(info.reserve, 0)}% in reserve`;
   if (info.reserveFrom === 'manual') return `${r} (set by hand)`;
-  if (info.reserveFrom === 'tou') return `${r} (time of use ${info.slot.from}–${info.slot.to})`;
+  if (info.reserveFrom === 'tou') return `${r} in the ${info.slot.from}–${info.slot.to} time-of-use slot`;
   const setting = info.reserveFrom === 'shutdown' ? 'Shutdown' : 'Low Batt';
-  if (info.slot && sourceAvailable === false) return `${r} (${setting}, during the outage; ${fmtNumber(info.slot.soc, 0)}% again once power is back)`;
-  return `${r} (${setting} setting)`;
+  if (info.slot && sourceAvailable === false) return `${r} while the power is out, and ${fmtNumber(info.slot.soc, 0)}% once it is back`;
+  return `${r} (the inverter's ${setting} setting)`;
 }
 
 /**

@@ -8,11 +8,11 @@ import { combineSeries } from '../flow.js';
 import { liveModel, watts, TH, SOURCE_IDLE } from '../live-model.js';
 import { flowHtml } from '../flow-diagram.js';
 import { customizeReadings } from '../customize.js';
-import { timetableHtml, timetableKey, summary, nextGrid, hm, span } from '../timetable.js';
+import { timetableHtml, timetableKey, summary, nextGrid, todayDate, hm, span } from '../timetable.js';
 
 const ROW = 4; // px: the board's row unit (see .dash in app.css)
-const SIZE_LABEL = { s: 'S', m: 'M', l: 'L', xl: 'XL' };
-const SIZE_NAME = { s: 'small', m: 'medium', l: 'large', xl: 'full width' };
+const SIZE_ORDER = ['s', 'm', 'l', 'xl'];
+const SIZE_NAME = { s: 'Small', m: 'Medium', l: 'Large', xl: 'Full width' };
 const DEFAULT_LAYOUT = [
   ['timetable', 'l'], ['battery', 's'], ['next', 's'], ['now', 's'],
   ['share', 's'], ['devices', 's'], ['rules', 's'], ['power', 'l'], ['activity', 's'],
@@ -62,7 +62,8 @@ const WIDGETS = {
           $('.tt-body', body).innerHTML = '<p class="w-empty">No readings stored yet. The timetable fills in as readings arrive.</p>';
           return;
         }
-        if (!st.open) st.open = new Set(d.days.filter((x) => d.now >= x.start && d.now < x.end).map((x) => x.date));
+        st.today = todayDate(d);
+        if (!st.open) st.open = new Set(st.today ? [st.today] : []);
         $('.tt-key', body).innerHTML = timetableKey(d);
         $('.tt-body', body).innerHTML = timetableHtml(d, { mode: st.mode, open: st.open });
         const s = summary(d);
@@ -72,7 +73,7 @@ const WIDGETS = {
           const day = new Intl.DateTimeFormat(undefined, { weekday: 'long', timeZone: d.timeZone || undefined }).format(new Date(s.longest.start * 1000));
           stats.push(`<span><b>${esc(span(s.longest.seconds / 60))}</b>Longest cut, from ${esc(day)}</span>`);
         }
-        if (s.accuracy !== null) stats.push(`<span><b>${Math.round(s.accuracy * 100)}%</b>Of forecast half-hours were right</span>`);
+        if (s.accuracy !== null) stats.push(`<span><b>${Math.round(s.accuracy * 100)}%</b>How often the forecast was right</span>`);
         stats.push('<span style="margin-left:auto;align-self:flex-end"><a href="#/events">Patterns and forecast</a></span>');
         $('.tt-stats', body).innerHTML = stats.join('');
       };
@@ -93,11 +94,17 @@ const WIDGETS = {
         }
         const day = e.target.closest('.tt-day');
         if (!day || !st.open) return;
+        // One day is open at a time, so the card keeps its height: opening a day closes the
+        // others, and closing it goes back to today.
         const date = day.dataset.date;
-        if (st.open.has(date)) st.open.delete(date);
-        else st.open.add(date);
-        day.classList.toggle('open', st.open.has(date));
-        day.setAttribute('aria-expanded', String(st.open.has(date)));
+        if (!st.open.has(date)) st.open = new Set([date]);
+        else if (date === st.today) return;
+        else st.open = new Set(st.today ? [st.today] : []);
+        for (const row of $$('.tt-day', body)) {
+          const on = st.open.has(row.dataset.date);
+          row.classList.toggle('open', on);
+          row.setAttribute('aria-expanded', String(on));
+        }
       });
       mark();
       return { refresh };
@@ -127,7 +134,7 @@ const WIDGETS = {
           <div class="big-num">${esc(fmtNumber(m.soc, 0))}<small>%</small></div>
           <div class="meter${low ? ' low' : ''}" role="img" aria-label="Battery at ${esc(fmtNumber(m.soc, 0))}%${r !== null ? `, reserve ${esc(fmtNumber(r, 0))}%` : ''}">
             <span style="width:${Math.max(0, Math.min(100, m.soc))}%"></span>${r !== null ? `<i style="left:${Math.max(0, Math.min(100, r))}%"></i>` : ''}</div>
-          <p class="w-note"><b>${esc(doing)}</b>${detail ? ` · ${esc(detail)}` : ''}${reserve ? `<br>${esc(reserve)}` : ''}</p>`;
+          <p class="w-note"><b>${esc(doing)}</b><span class="w-long">${detail ? ` · ${esc(detail)}` : ''}${reserve ? `<br>${esc(reserve)}.` : ''}</span></p>`;
       }
       return { refresh };
     },
@@ -211,7 +218,7 @@ const WIDGETS = {
 
   share: {
     title: "Where today's power came from",
-    desc: "Today's energy split between solar, the grid and the generator, and how much the home used.",
+    desc: "Today's energy split between solar, the grid, the generator and the battery, and how much the home used.",
     sizes: ['s', 'm'],
     mount(body, env) {
       body.innerHTML = `<div class="w-title">Where today's power came from</div><div class="w-skel" style="height:44px"></div>`;
@@ -227,6 +234,16 @@ const WIDGETS = {
           m.showGrid && { name: m.names.grid, v: Number(e.purchaseValue) || 0, color: '--grid' },
           m.showGenerator && { name: m.names.generator, v: Number(gen) || 0, color: '--generator' },
         ].filter(Boolean);
+        // What the battery gave beyond what it took in today: without it, a night on the battery
+        // would read as if another source had carried the home.
+        if (m.soc !== null || m.battery !== null) {
+          const fromSources = parts.reduce((a, p) => a + p.v, 0);
+          const used = Number(e.consumptionValue);
+          const net = e.dischargeValue !== undefined && e.chargeValue !== undefined
+            ? Number(e.dischargeValue) - Number(e.chargeValue)
+            : Number.isFinite(used) ? used - fromSources : 0;
+          parts.push({ name: 'Battery', v: net > 0.05 ? net : 0, color: '--battery' });
+        }
         const sum = parts.reduce((a, p) => a + p.v, 0);
         const today = new Date().toLocaleDateString('en-CA');
         const title = !s.energyDay || s.energyDay === today ? "Where today's power came from" : `Where the power came from on ${s.energyDay}`;
@@ -378,8 +395,9 @@ const WIDGETS = {
         }
         const data = await env.load(`series:${ids.join(',')}:${from}`, 55000, () => api.get('/api/series', { metrics: ids, from, to: from + 86400, bucket: 'auto', tz: new Date().getTimezoneOffset() }));
         const byId = new Map(data.series.map((x) => [x.metric.id, x.points]));
+        // The home's line is thin and on top, so it still shows where it runs along a source's line.
         const series = nodes
-          .map((n) => ({ id: `node-${n.role}`, name: n.name, unit: 'W', color: cssVar(n.color), data: combineSeries(m.f[n.role].parts, byId), v: n.color }))
+          .map((n) => ({ id: `node-${n.role}`, name: n.name, unit: 'W', color: cssVar(n.color), data: combineSeries(m.f[n.role].parts, byId), v: n.color, z: n.role === 'load' ? 6 : 2, width: n.role === 'load' ? 1.5 : 3 }))
           .filter((x) => x.data.length);
         chart.setData(series.length ? [{ title: 'Power', unit: 'W', series }] : []);
         $('.share-key', body).innerHTML = series.length
@@ -431,13 +449,16 @@ const WIDGETS = {
   },
 };
 
-/** One event from /api/event-log as a short sentence and a dot class. */
+/**
+ * One event from /api/event-log as a short sentence and a dot class. The dot takes its source's
+ * colour, filled when the source came on and hollow when it went off; red is kept for failures.
+ */
 export function describeEvent(e, names) {
   const soc = e.soc !== null && e.soc !== undefined ? `, battery ${e.soc}%` : '';
-  if (e.kind === 'grid') return { text: `${names.grid} ${e.on ? 'came on' : 'went off'}${soc}`, dot: e.on ? 'on' : 'off' };
-  if (e.kind === 'generator') return { text: `${names.generator} ${e.on ? 'started' : 'stopped'}${soc}`, dot: e.on ? 'on' : 'off' };
-  if (e.kind === 'soc') return { text: e.dir === 'up' ? `Battery charged to ${e.level}%` : `Battery fell to ${e.level}%`, dot: e.dir === 'up' ? 'up' : 'down' };
-  return { text: `${e.name || 'Event'} ${e.on ? 'started' : 'ended'}`, dot: `custom${e.on ? '' : ' end'}` };
+  if (e.kind === 'grid') return { text: `${names.grid} ${e.on ? 'came on' : 'went off'}${soc}`, dot: e.on ? 'src-grid' : 'src-grid hollow' };
+  if (e.kind === 'generator') return { text: `${names.generator} ${e.on ? 'started' : 'stopped'}${soc}`, dot: e.on ? 'src-gen' : 'src-gen hollow' };
+  if (e.kind === 'soc') return { text: e.dir === 'up' ? `Battery charged to ${e.level}%` : `Battery fell to ${e.level}%`, dot: e.dir === 'up' ? 'src-batt' : 'src-batt hollow' };
+  return { text: `${e.name || 'Event'} ${e.on ? 'started' : 'ended'}`, dot: e.on ? '' : 'hollow' };
 }
 
 // ---------- the board ----------
@@ -583,13 +604,13 @@ export async function mount(root, ctx) {
     el.innerHTML = `<section class="w-card${def.flush ? ' flush' : ''}" aria-label="${esc(def.title)}">
       <div class="w-tools">
         <button type="button" class="w-grip" aria-label="Move ${esc(def.title)}. Drag, or use the arrow keys." title="Drag to move">${icon('grip')}</button>
-        ${def.sizes.length > 1 ? `<button type="button" data-resize aria-label="Change size of ${esc(def.title)}" title="Change size"></button>` : ''}
+        ${def.sizes.length > 1 ? `<label class="w-size">Size <select data-size-of aria-label="Size of ${esc(def.title)}">${SIZE_ORDER.filter((s) => def.sizes.includes(s)).map((s) => `<option value="${s}">${SIZE_NAME[s]}</option>`).join('')}</select></label>` : ''}
         <button type="button" class="rm" data-remove aria-label="Remove ${esc(def.title)}" title="Remove">${icon('x')}</button>
       </div>
       <div class="w-body"></div></section>`;
     dash.appendChild(el);
-    const sizeBtn = $('[data-resize]', el);
-    if (sizeBtn) sizeBtn.textContent = SIZE_LABEL[w.size];
+    const sizeSel = $('[data-size-of]', el);
+    if (sizeSel) sizeSel.value = w.size;
     let inst;
     try {
       inst = def.mount($('.w-body', el), env, w) || {};
@@ -639,7 +660,7 @@ export async function mount(root, ctx) {
       : '';
     ctx.actions.innerHTML = editing
       ? `${ctx.user.isAdmin ? '<button class="btn" id="names">Names and readings</button>' : ''}<button class="btn" id="add">Add Widget</button><button class="btn primary" id="done">Done</button>`
-      : `${pick}<button class="btn" id="edit">Edit</button><button class="btn primary" id="add">Add Widget</button>`;
+      : `${pick}<button class="btn" id="edit">Edit</button>${layout.length ? '' : '<button class="btn primary" id="add">Add Widget</button>'}`;
   }
   function setEditing(on) {
     editing = on;
@@ -726,15 +747,18 @@ export async function mount(root, ctx) {
       layout = layout.filter((x) => x !== w);
       saveLayout();
       relayout();
-    } else if (e.target.closest('[data-resize]')) {
-      const sizes = WIDGETS[w.type].sizes;
-      w.size = sizes[(sizes.indexOf(w.size) + 1) % sizes.length];
-      el.dataset.size = w.size;
-      e.target.closest('[data-resize]').textContent = SIZE_LABEL[w.size];
-      e.target.closest('[data-resize]').title = `Size: ${SIZE_NAME[w.size]}. Press to change.`;
-      saveLayout();
-      relayout();
     }
+  });
+  dash.addEventListener('change', (e) => {
+    const sel = e.target.closest('[data-size-of]');
+    if (!sel || !editing) return;
+    const el = sel.closest('.widget');
+    const w = layout.find((x) => x.type === el.dataset.type);
+    if (!WIDGETS[w.type].sizes.includes(sel.value)) return;
+    w.size = sel.value;
+    el.dataset.size = w.size;
+    saveLayout();
+    relayout();
   });
   dash.addEventListener('keydown', (e) => {
     const grip = e.target.closest('.w-grip');
