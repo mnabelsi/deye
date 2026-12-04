@@ -214,6 +214,36 @@ module.exports = [
     KEY idx_automation_runs_ts (ts)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 
+  // Battery charging rules: "when the grid (or generator) is on [between these times] [and the battery
+  // is below X %], charge the battery to Y %". rule is JSON; active/active_since/last_note are the
+  // engine's memory between runs. The engine turns them into the inverter's time-of-use slots.
+  `CREATE TABLE IF NOT EXISTS charging_rules (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    enabled TINYINT(1) NOT NULL DEFAULT 1,
+    rule MEDIUMTEXT NOT NULL,
+    sort_index INT NOT NULL DEFAULT 0,
+    active TINYINT(1) NULL,
+    active_since INT UNSIGNED NULL,
+    checked_ts INT UNSIGNED NULL,
+    last_note VARCHAR(512) NULL,
+    created_by VARCHAR(64) NULL,
+    created_ts INT UNSIGNED NOT NULL,
+    updated_ts INT UNSIGNED NOT NULL,
+    PRIMARY KEY (id)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+
+  // What the charging rules did: rules starting and stopping, and the inverter changes they made.
+  `CREATE TABLE IF NOT EXISTS charging_log (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    ts INT UNSIGNED NOT NULL,
+    rule_id INT UNSIGNED NULL,
+    device_sn VARCHAR(64) NULL,
+    kind VARCHAR(16) NOT NULL,
+    message TEXT NOT NULL,
+    PRIMARY KEY (id),
+    KEY idx_charging_log_ts (ts)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+
   // Custom events for the Events page: a named condition on the inverter's readings. When it
   // started and stopped holding is worked out from the stored history, so nothing else is stored.
   `CREATE TABLE IF NOT EXISTS event_rules (

@@ -11,6 +11,7 @@ import * as devices from './views/devices.js';
 import * as inverterView from './views/inverter.js';
 import * as smartView from './views/smart.js';
 import * as automationsView from './views/automations.js';
+import * as chargingView from './views/charging.js';
 import * as notificationsView from './views/notifications.js';
 import * as settingsView from './views/settings.js';
 
@@ -22,6 +23,7 @@ const ROUTES = {
   insights: { view: insights, title: 'Battery insights', icon: 'insight' },
   devices: { view: devices, title: 'Devices & Readings', icon: 'device' },
   inverter: { view: inverterView, title: 'Inverter settings', icon: 'sliders' },
+  charging: { view: chargingView, title: 'Battery charging', icon: 'battery' },
   smart: { view: smartView, title: 'Smart devices', icon: 'smarthome' },
   automations: { view: automationsView, title: 'Automations', icon: 'zap' },
   notifications: { view: notificationsView, title: 'Notifications', icon: 'bell' },

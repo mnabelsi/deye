@@ -41,6 +41,11 @@ Built with plain **Node.js + Express** (no build step) so it deploys as-is on **
   charge/discharge and grid-charge currents, grid/generator charging, and time of use (days and the six
   slots). Each change is confirmed first, sent one at a time, followed until the inverter confirms it, and
   kept in a change log.
+- **Battery charging rules** – say in plain sentences when the grid or the generator may charge the battery and up
+  to what level: *when Kadisha is on between 14:00 and 18:00, charge the battery to 70 %*, or *when Eshtirak is on and
+  the battery is below 20 %, charge it to 40 %*. The app sets the inverter's time-of-use **Grid charge / Gen charge**
+  ticks and battery level while a rule applies, and takes them off again when it no longer does, so that source stops
+  charging the battery. See [How battery charging rules work](#how-battery-charging-rules-work).
 - **Smart devices (eWeLink)** – connect your eWeLink account (Sonoff and other eWeLink devices) and control
   devices like in the eWeLink app: switch single and multi-channel relays, dim lights, set the power-on state,
   inching and the indicator light, or send any other setting. Each device has its readings (power, voltage,
@@ -285,6 +290,33 @@ actions:
   switch is retried as well.
 - **Pause all** on the Automations page stops every rule at once.
 
+## How battery charging rules work
+
+On the **Battery charging** page each rule is one sentence: *when* the grid or the generator *is on*, optionally
+*between* two times and optionally *and the battery is below X %*, *charge the battery to Y %*.
+
+How the inverter is told: with **time of use** on, each of a Deye inverter's six time-of-use slots has a **Grid
+charge** and a **Gen charge** tick and a battery level (SOC). With a tick on, the inverter charges the battery from
+that source up to the slot's level; with it off, that source doesn't charge the battery (solar still does). This is
+Deye's own switch for charging from the grid or generator, so there's no need to turn the charge current down to
+stop charging.
+
+- Rules are checked **every minute** (by the built-in scheduler and by the cron job). While a rule applies, its tick is
+  switched on in all six slots and their level set to the rule's target. When no rule applies, both ticks are switched
+  off and each slot's level goes back to what it was. Slot times and powers are never changed.
+- A rule with *below X %* starts when the battery drops below X while the source is on, charges to the target, then
+  stops until the battery is below X again. A rule without it keeps the battery at its target while it applies.
+- If the grid and the generator rules apply at the same time, both may charge, up to the higher of the two levels.
+- Before changing anything the rules keep a copy of the time-of-use slots. **Turning the rules off** (or deleting the
+  last one) puts the slots back exactly as they were. A time-of-use change made on the Inverter page while the rules
+  are on becomes their new starting point; a change made in the Deye app is overwritten by the rules.
+- The page checks what the inverter needs: time of use on every day, and charging from the grid and from the
+  generator allowed in the battery settings. **Prepare the inverter** sends those. It also warns when the grid
+  charge current is very low, since that makes the grid charge slowly.
+- Like automations, rules wait while the inverter data is stale or the grid's state can't be told. Changes go through
+  the same command queue as the Inverter page and appear in its change log as *Charging rules*. Inverter readings
+  arrive every few minutes and a change takes a minute or two to reach the inverter, so allow a few minutes.
+
 ## WhatsApp notifications (WAHA)
 
 [WAHA](https://waha.devlike.pro) (WhatsApp HTTP API) runs a WhatsApp session on your own server, and the dashboard
@@ -345,11 +377,12 @@ DeyeCloud endpoints used: `/account/token`, `/station/list`, `/station/device`, 
 for inverter settings, hourly, `/config/battery`, `/config/system`, `/config/tou` and the live read
 `/strategy/dynamicControl/read` (+ `/readResult`), with `/order/{id}` to follow commands.
 
-Settings are changed **only** when an admin confirms a change on the Inverter settings page, through
+Settings are changed **only** when an admin confirms a change on the Inverter settings page, or by the battery
+charging rules an admin set up (which change only the time-of-use slots), through
 `/order/sys/energyPattern/update`, `/order/sys/workMode/update`, `/order/sys/solarSell/control`,
 `/order/sys/power/update`, `/order/battery/parameter/update`, `/order/battery/modeControl`,
 `/order/sys/tou/switch` and `/order/sys/tou/update`. The collector never changes settings on its own; it only
-carries on sending changes an admin already queued. Battery type and raw Modbus commands are deliberately
+carries on sending changes already queued. Battery type and raw Modbus commands are deliberately
 not offered.
 
 eWeLink endpoints used: `/v2/user/oauth/token`, `/v2/user/refresh`, `/v2/family`, `/v2/device/thing`,
@@ -370,6 +403,7 @@ live WebSocket (`userOnline`, `update`, `sysmsg`).
 | `inverter_commands` | Inverter setting changes: who, old → new value, DeyeCloud order and outcome |
 | `ewelink_devices` | Smart devices from eWeLink with their last known state; their readings and on/off changes are stored in `metrics` / `readings` / `text_readings` (source type `ewelink`) |
 | `ewelink_actions` | Every command sent to a smart device: by whom (person or automation) and the result (kept a year) |
+| `charging_rules`, `charging_log` | Battery charging rules with their state, and what they did (kept 180 days) |
 | `automations`, `automation_runs` | Automation rules with their state, and what each did and why (kept 180 days) |
 | `notification_rules`, `notification_log` | WhatsApp notification rules with their state, and every message with its recipients and result (kept 180 days) |
 | `users`, `settings` | Accounts, preferences and configuration |

@@ -709,3 +709,12 @@ details#raw[open] > summary h2::after { content: ' ▾'; }
   .notify-editor { grid-template-columns: minmax(0, 1fr); }
   .notify-preview { position: static; }
 }
+
+/* Battery charging rules: each rule reads as a sentence. */
+.charge-rule { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; }
+.charge-rule.disabled { opacity: 0.65; }
+.charge-text { font-weight: 600; margin-bottom: 4px; }
+.sentence { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; font-size: 1.02rem; }
+.sentence select, .sentence input[type=time] { width: auto; }
+.sentence input.num { width: 76px; }
+@media (max-width: 640px) { .charge-rule { flex-wrap: wrap; } }
