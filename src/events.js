@@ -3,7 +3,7 @@
 // Events and patterns, worked out from the stored readings rather than recorded as they happen:
 // when the grid and the generator came on and went off, when the battery crossed chosen levels,
 // and when custom conditions started and stopped holding. Because they come from history, they
-// cover everything that was imported, and "grid on" means the same as on the Overview and in
+// cover everything that was imported, and "grid on" means the same as on Home and in
 // automations (public/js/flow.js).
 
 const db = require('./db');
@@ -20,6 +20,7 @@ const HYSTERESIS = 2; // % the battery must move away from a level before it can
 const MAX_DAYS = 400;
 const MAX_EVENTS = 4000;
 const USUAL_SHARE = 0.6; // "usually on" in an hour of the day: on this share of the time
+const SOLAR_ON = 50; // W above which the panels count as producing
 const RULE_TYPES = ['soc', 'power', 'battery', 'reading', 'source'];
 const POWER_ROLES = ['solar', 'load', 'grid', 'generator', 'battery'];
 
@@ -203,7 +204,7 @@ function usualHours(share) {
  * Events and patterns for one station between two instants.
  * Returns { events, sources, battery, levels, rules, names, timeZone, … } (see the Events page).
  */
-async function build({ stationId, from, to, withForecast = false }) {
+async function build({ stationId, from, to, withForecast = false, withLanes = false }) {
   const now = nowSec();
   to = Math.min(Number.isFinite(to) ? to : now, now);
   from = Math.max(Number.isFinite(from) ? from : to - 7 * 86400, to - MAX_DAYS * 86400);
@@ -228,7 +229,7 @@ async function build({ stationId, from, to, withForecast = false }) {
   const needPower = customs.some((c) => c.condition.type === 'power' || c.condition.type === 'battery');
   const ids = new Set();
   for (const [role, parts] of Object.entries(roles)) {
-    if (!needPower && ['solar', 'load', 'battery'].includes(role)) continue;
+    if (!needPower && ['solar', 'load', 'battery'].includes(role) && !(withLanes && role === 'solar')) continue;
     for (const p of parts) ids.add(p.id);
   }
   for (const c of customs) if (c.condition.type === 'reading') ids.add(c.condition.metricId);
@@ -276,6 +277,7 @@ async function build({ stationId, from, to, withForecast = false }) {
     generator: { tr: tracker(), on: new Float64Array(24), known: new Float64Array(24), starts: new Array(24).fill(0), slots: new Map() },
   };
   const island = { tr: tracker(), socStart: null, runs: [] };
+  const solarTr = tracker();
   const ruleTr = customs.map(() => tracker());
   const level = socLevels.map((value) => ({ value, up: null, down: null, firstUp: new Map(), firstDown: new Map() }));
   const socDays = new Set();
@@ -286,7 +288,7 @@ async function build({ stationId, from, to, withForecast = false }) {
   const step = (t) => {
     const gap = prevT !== null && t - prevT > GAP;
     if (gap) {
-      for (const tr of [src.grid.tr, src.generator.tr, island.tr, ...ruleTr]) feed(tr, prevT, null);
+      for (const tr of [src.grid.tr, src.generator.tr, island.tr, solarTr, ...ruleTr]) feed(tr, prevT, null);
     } else if (prevT !== null && prevT >= from) {
       // The time since the previous sample counts towards the state it showed.
       const h = Math.floor((local(prevT) % 86400) / 3600);
@@ -315,6 +317,8 @@ async function build({ stationId, from, to, withForecast = false }) {
       push({ kind, on, ...ch });
       if (on && t >= from) src[kind].starts[Math.floor((local(t) % 86400) / 3600)] += 1;
     }
+
+    if (withLanes) feed(solarTr, t, v.solar === null ? null : v.solar > SOLAR_ON);
 
     // "On battery": the grid is off and the generator isn't running.
     const alone = v.gridOn === null || (hasGenerator && v.genOn === null) ? null : v.gridOn === false && v.genOn !== true;
@@ -418,9 +422,37 @@ async function build({ stationId, from, to, withForecast = false }) {
   const levelStats = level.map((l) => ({ level: l.value, daysWithData: socDays.size, up: dayStats(l.firstUp), down: l.value < 100 ? dayStats(l.firstDown) : null }));
   const ruleStats = customs.map((c, k) => ({ id: c.id, held: stats(lengths(ruleTr[k], true)), now: current(ruleTr[k]), times: events.filter((e) => e.kind === 'custom' && e.ruleId === c.id && e.on).length }));
 
+  // The stretches a tracker was on (or, with `known`, had any reading), for the week timetable.
+  const stretches = (tr, known = false) => {
+    const list = tr.intervals.filter((x) => known || x.state).map((x) => [x.from, x.to]);
+    if (tr.state !== null && (known || tr.state)) list.push([tr.since, stale ? tr.lastT : now]);
+    const out = [];
+    for (const [a, b] of list) {
+      if (b <= from) continue;
+      const prev = out[out.length - 1];
+      if (prev && a <= prev[1]) prev[1] = Math.max(prev[1], b);
+      else out.push([Math.max(a, from), b]);
+    }
+    return out;
+  };
+  let lanes;
+  let gridSlots;
+  if (withLanes) {
+    lanes = {
+      grid: hasGrid ? stretches(src.grid.tr) : null,
+      generator: hasGenerator ? stretches(src.generator.tr) : null,
+      solar: roles.solar.length ? stretches(solarTr) : null,
+      known: stretches(hasGrid ? src.grid.tr : solarTr, true),
+    };
+    gridSlots = new Map();
+    for (const [k, [on, known]] of src.grid.slots) if (known >= 600) gridSlots.set(k, on / known);
+  }
+
   events.reverse();
   return {
     ...base,
+    lanes,
+    gridSlots,
     station: { id: station.id, name: station.name },
     names,
     dataFrom: firstT === null ? null : Math.max(firstT, from),
@@ -445,4 +477,53 @@ async function forecasts(stationId) {
   return { timeZone: data.timeZone, station: data.station, source: s ? { kind: s.kind, name: s.name, now: s.now, onStretch: s.onStretch, offStretch: s.offStretch, schedule: s.schedule } : null };
 }
 
-module.exports = { build, forecasts, levels, setLevels, rules, saveRule, deleteRule };
+/**
+ * The week timetable: for each of the last days, today and tomorrow, when the grid, the generator
+ * and the panels were on, plus what was forecast for the grid. Past days carry the forecast as it
+ * stood at their midnight, so the page can show the hours that were expected and never came.
+ * Times are UTC seconds; `days` gives each local day's start and end.
+ */
+async function timetable(stationId, count) {
+  const n = Math.max(3, Math.min(36, parseInt(count, 10) || 7));
+  const now = nowSec();
+  const data = await build({ stationId, from: now - (schedule.HISTORY_DAYS + 1) * 86400, to: now, withForecast: true, withLanes: true });
+  if (!data.station) return { timeZone: data.timeZone, station: null, stations: data.stations, days: [], lanes: {}, source: null, now };
+  const offsetOf = zoneOffset(data.timeZone);
+  // Local midnight of a day number (days since 1970 in the station's time zone), as UTC seconds.
+  const startOf = (day) => {
+    const guess = day * 86400 - offsetOf(day * 86400);
+    return day * 86400 - offsetOf(guess);
+  };
+  const today = Math.floor((now + offsetOf(now)) / 86400);
+  const grid = data.sources.find((x) => x.kind === 'grid');
+  const sched = (grid && grid.schedule) || null;
+  const days = [];
+  for (let day = today - (n - 2); day <= today + 1; day++) {
+    const row = { day, date: new Date(day * 86400000).toISOString().slice(0, 10), start: startOf(day), end: startOf(day + 1), expected: null };
+    if (sched && day === today) row.expected = sched.today.likely;
+    else if (sched && day === today + 1) row.expected = sched.tomorrow.likely;
+    else if (sched && today - day <= 7) {
+      // What would have been forecast at that day's midnight, from the days before it.
+      const before = new Map();
+      for (const [k, v] of data.gridSlots) if (k < day * schedule.SLOTS) before.set(k, v);
+      const past = schedule.analyse(before, day, 0);
+      row.expected = past && past.today ? past.today.likely : null;
+    }
+    days.push(row);
+  }
+  const first = days[0].start;
+  const clip = (list) => (list ? list.filter(([, b]) => b > first).map(([a, b]) => [Math.max(a, first), b]) : null);
+  return {
+    timeZone: data.timeZone,
+    station: data.station,
+    stations: data.stations,
+    names: data.names,
+    now,
+    dataTo: data.dataTo,
+    days,
+    lanes: { grid: clip(data.lanes.grid), generator: clip(data.lanes.generator), solar: clip(data.lanes.solar), known: clip(data.lanes.known) },
+    source: grid ? { kind: grid.kind, name: grid.name, now: grid.now, onStretch: grid.onStretch, offStretch: grid.offStretch, schedule: sched } : null,
+  };
+}
+
+module.exports = { build, forecasts, timetable, levels, setLevels, rules, saveRule, deleteRule };

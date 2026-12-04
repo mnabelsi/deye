@@ -19,7 +19,7 @@ const ewelink = require('./ewelink');
 const devices = require('./ewelink/devices');
 
 const LOCK = 'deye_monitor_automations';
-const SOURCE_IDLE = 50; // W: same threshold as the Overview
+const SOURCE_IDLE = 50; // W: same threshold as Home
 const STALE_MIN = 20; // minutes after which inverter data counts as unknown
 const RETRY_EVERY = 5 * 60; // s between retries of failed actions and between enforcements
 const POWER_NODES = ['solar', 'load', 'grid', 'generator', 'battery', 'surplus', 'import', 'export', 'charge', 'discharge'];

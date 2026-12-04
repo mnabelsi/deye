@@ -1,6 +1,6 @@
 import { esc, icon } from './util.js';
 
-// The grid prediction widget (Overview and Events) and the list of day cases behind it (Events).
+// The grid prediction widget (Home and Patterns) and the list of day cases behind it (Events).
 // Both draw what /api/event-log/forecast returns; see src/schedule.js for how it is worked out.
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -41,7 +41,7 @@ function orderText(o) {
 
 /**
  * The prediction widget. `data` is the answer of /api/event-log/forecast; `link` adds a link to
- * the Events page (for the Overview).
+ * the Patterns page (for Home).
  */
 export function predictionCard(data, { link = false } = {}) {
   const src = data && data.source;

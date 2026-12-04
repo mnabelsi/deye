@@ -52,7 +52,7 @@ export async function mount(root, ctx) {
     rows: [],
   };
 
-  // The generator's energy is computed from whichever reading feeds the Overview's generator node.
+  // The generator's energy is computed from whichever reading feeds Home's generator reading.
   function sourcesFor(stationId) {
     const s = live.stations.find((x) => x.id === stationId);
     const gen = s ? resolveFlow(s).generator : null;

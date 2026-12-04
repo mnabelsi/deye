@@ -1,6 +1,6 @@
 'use strict';
 
-// Inverter settings: read for the overview and the Inverter page, and changed from the Inverter
+// Inverter settings: read for Home and the Inverter page, and changed from the Inverter
 // page by an admin. Settings come from two places: DeyeCloud's stored copy (/config/battery,
 // /config/system, /config/tou), which can lag, and a live read that asks the inverter itself
 // (/strategy/dynamicControl/read). Each change is a DeyeCloud command; they are sent one at a time

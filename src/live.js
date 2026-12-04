@@ -1,9 +1,9 @@
 'use strict';
 
 // The latest snapshot of every station (readings, today's energy, power-flow settings, inverter
-// settings) in the shape the Overview page works with. Automations use the same snapshot and the
+// settings) in the shape the Home page works with. Automations use the same snapshot and the
 // same power-flow rules (public/js/flow.js), so "grid on" or "battery at 30 %" means the same thing
-// on the Overview and in an automation.
+// on Home and in an automation.
 
 const fs = require('fs');
 const path = require('path');

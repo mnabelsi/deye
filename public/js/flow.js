@@ -1,7 +1,7 @@
 // Works out which stored readings feed each power-flow node (solar, load, grid, generator,
 // battery, SOC), plus the grid and generator voltages that show when each source has power.
 // DeyeCloud key names differ between inverter models, so readings are matched by name and unit;
-// an admin can override any node in the Customize dialog (saved per station).
+// an admin can override any node in the Names and readings dialog (saved per station).
 //
 // A resolved node is a list of parts { metric, scale }: its value is Σ value × scale. This covers
 // kW → W, inverted signs, grid = purchase − feed-in and per-phase readings that must be summed.
@@ -19,7 +19,7 @@ export const ROLES = [
   { role: 'batteryVoltage', label: 'Battery voltage', kind: 'voltage', hint: 'turns battery power into amps' },
 ];
 
-// Display names for the two outside sources, e.g. "Kadisha" and "Eshtirak". Set in Customize.
+// Display names for the two outside sources, e.g. "Kadisha" and "Eshtirak". Set in Names and readings.
 export const DEFAULT_NAMES = { grid: 'Grid', generator: 'Generator' };
 
 const unitOf = (m) => String(m.unit || '').trim().toLowerCase();
@@ -316,7 +316,7 @@ const LABELS = {
 const modeLabel = (v) => (v ? LABELS[String(v).toUpperCase()] || String(v).replace(/_/g, ' ').toLowerCase().replace(/^./, (c) => c.toUpperCase()) : null);
 
 /**
- * The battery's reserve and the inverter's mode, from its settings (read hourly) or Customize.
+ * The battery's reserve and the inverter's mode, from its settings (read hourly) or Names and readings.
  * The reserve is the charge the battery keeps right now: with time of use on, the current slot's
  * SOC while the grid or generator can take over; otherwise, and during an outage, Shutdown (the
  * level where the inverter stops the battery). Low Batt is only an alarm on Deye inverters, so
@@ -382,7 +382,7 @@ export function generatorEnergyToday(station) {
   return m ? Number(m.lastValue) : null;
 }
 
-/** Candidate readings for the Customize dialog. */
+/** Candidate readings for the Names and readings dialog. */
 export function candidates(station, kind) {
   const test = { percent: isPercent, presence: isPresence, voltage: isVoltage }[kind] || isPower;
   return metricsOf(station).filter(test);

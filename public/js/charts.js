@@ -13,8 +13,39 @@ export function themeTokens() {
     border: cssVar('--border'),
     grid: cssVar('--chart-grid'),
     axis: cssVar('--chart-axis'),
+    fill: cssVar('--fill'),
     primary: cssVar('--primary'),
     primarySoft: cssVar('--primary-soft'),
+  };
+}
+
+// The hover card every chart shares: a white card with a soft shadow, label left, value right.
+function tipBox(t) {
+  return {
+    confine: true,
+    backgroundColor: t.surface,
+    borderWidth: 0,
+    padding: [10, 12],
+    textStyle: { color: t.text, fontSize: 13 },
+    extraCssText: 'box-shadow: 0 8px 28px rgba(0,0,0,.16), 0 0 0 .5px rgba(0,0,0,.1); border-radius: 12px;',
+  };
+}
+const tipRow = (color, name, value) => `<div class="tip-row"><i style="background:${color}"></i><span>${esc(name)}</span><b>${esc(value)}</b></div>`;
+
+// A quiet zoom slider under a chart: a grey track with a tinted window, no frame.
+function sliderStyle(t) {
+  return {
+    borderColor: 'transparent',
+    backgroundColor: t.fill,
+    fillerColor: t.primarySoft,
+    borderRadius: 6,
+    handleSize: '120%',
+    handleStyle: { color: t.surface, borderColor: t.axis, borderWidth: 1, shadowBlur: 3, shadowColor: 'rgba(0,0,0,.2)' },
+    moveHandleSize: 0,
+    dataBackground: { lineStyle: { color: t.axis, width: 1 }, areaStyle: { color: t.grid } },
+    selectedDataBackground: { lineStyle: { color: t.primary, width: 1 }, areaStyle: { color: t.primarySoft } },
+    textStyle: { color: t.text2, fontSize: 11 },
+    brushSelect: false,
   };
 }
 
@@ -25,7 +56,7 @@ export function refreshAllCharts() {
 function compact(v) {
   const a = Math.abs(v);
   if (a >= 1e6) return `${fmtNumber(v / 1e6, 1)}M`;
-  if (a >= 1e3) return `${fmtNumber(v / 1e3, 1)}K`;
+  if (a >= 1e3) return `${fmtNumber(v / 1e3, 1)}k`;
   return fmtNumber(v, a < 10 ? 2 : 1);
 }
 
@@ -46,12 +77,15 @@ export function withGaps(points, minGapMs) {
 function timeLabel(ms, spanMs) {
   const d = new Date(ms);
   if (spanMs > 3 * 86400000) return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-  return d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  return d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 }
 
 /**
  * panels: [{ title, unit, series: [{ id, name, color, data: [[ms, v]], unit }] }]
- * opts:   { type: 'line'|'area'|'step'|'bar', panelHeight, onZoom(startMs, endMs), group }
+ * opts:   { type: 'line'|'area'|'step'|'bar', onZoom(startMs, endMs), noSlider, noEndLabels,
+ *           bare (no panel titles, tight margins: for charts inside small cards),
+ *           xRange [fromMs, toMs] (keep the time axis fixed, e.g. to a whole day) }
+ * Zoom with the wheel or by dragging the slider; double-click resets it.
  */
 export function createTimeChart(el, opts = {}) {
   const chart = echarts.init(el, null, { renderer: 'canvas' });
@@ -67,8 +101,10 @@ export function createTimeChart(el, opts = {}) {
     const t = themeTokens();
     const n = Math.max(panels.length, 1);
     const type = state.opts.type || 'line';
-    const topPad = 34;
-    const sliderH = state.opts.noSlider ? 0 : 54;
+    const bare = Boolean(state.opts.bare);
+    const topPad = bare ? 10 : 34;
+    const left = bare ? 44 : 52;
+    const sliderH = state.opts.noSlider ? 0 : 50;
     const height = el.clientHeight || 380;
     const usable = height - sliderH - 8;
     const ph = usable / n;
@@ -87,19 +123,23 @@ export function createTimeChart(el, opts = {}) {
 
     panels.forEach((p, i) => {
       const top = i * ph + topPad;
-      grids.push({ left: 58, right: 28, top, height: Math.max(ph - topPad - 26, 60), containLabel: false });
-      titles.push({
-        text: p.title,
-        left: 58,
-        top: i * ph + 6,
-        textStyle: { fontSize: 12, fontWeight: 600, color: t.text2 },
-      });
+      grids.push({ left, right: bare ? 12 : 24, top, height: Math.max(ph - topPad - 26, 60), containLabel: false });
+      if (!bare) {
+        titles.push({
+          text: p.title,
+          left: 0,
+          top: i * ph + 6,
+          textStyle: { fontSize: 13, fontWeight: 600, color: t.text2 },
+        });
+      }
       xAxes.push({
         type: 'time',
         gridIndex: i,
+        min: state.opts.xRange ? state.opts.xRange[0] : undefined,
+        max: state.opts.xRange ? state.opts.xRange[1] : undefined,
         axisLine: { lineStyle: { color: t.axis } },
         axisTick: { show: false },
-        axisLabel: { color: t.text3, hideOverlap: true, formatter: (v) => timeLabel(v, spanMs) },
+        axisLabel: { color: t.text2, fontSize: 11, hideOverlap: true, formatter: (v) => timeLabel(v, spanMs) },
         splitLine: { show: false },
       });
       const isPercent = p.unit === '%';
@@ -110,7 +150,7 @@ export function createTimeChart(el, opts = {}) {
         max: isPercent ? 100 : undefined,
         min: isPercent ? 0 : undefined,
         splitNumber: ph < 200 ? 3 : 5,
-        axisLabel: { color: t.text3, formatter: compact },
+        axisLabel: { color: t.text2, fontSize: 11, formatter: compact },
         axisLine: { show: false },
         splitLine: { lineStyle: { color: t.grid, width: 1, type: 'solid' } },
       });
@@ -128,7 +168,7 @@ export function createTimeChart(el, opts = {}) {
           animationDuration: 300,
         };
         if (type === 'bar') {
-          series.push({ ...base, type: 'bar', barMaxWidth: 24, barGap: '15%', itemStyle: { borderRadius: [4, 4, 0, 0] } });
+          series.push({ ...base, type: 'bar', barMaxWidth: 22, barGap: '12%', itemStyle: { borderRadius: [3, 3, 0, 0] } });
         } else {
           series.push({
             ...base,
@@ -141,9 +181,9 @@ export function createTimeChart(el, opts = {}) {
             connectNulls: false,
             lineStyle: { width: 2, cap: 'round', join: 'round' },
             itemStyle: { borderColor: t.surface, borderWidth: 2 },
-            areaStyle: type === 'area' ? { opacity: 0.1 } : undefined,
+            areaStyle: type === 'area' ? { opacity: 0.12 } : undefined,
             endLabel: labelEnds
-              ? { show: true, formatter: () => s.name, color: t.text2, fontSize: 11, distance: 6, width: 92, overflow: 'truncate' }
+              ? { show: true, formatter: () => s.name, color: t.text2, fontSize: 12, distance: 6, width: 92, overflow: 'truncate' }
               : undefined,
             labelLayout: labelEnds ? { hideOverlap: true } : undefined,
           });
@@ -161,34 +201,16 @@ export function createTimeChart(el, opts = {}) {
       animation: true,
       textStyle: { fontFamily: getComputedStyle(document.body).fontFamily },
       title: titles,
-      grid: grids.length ? grids : [{ left: 58, right: 28, top: 30, bottom: 60 }],
+      grid: grids.length ? grids : [{ left, right: 24, top: 30, bottom: 60 }],
       xAxis: xAxes.length ? xAxes : [{ type: 'time' }],
       yAxis: yAxes.length ? yAxes : [{ type: 'value' }],
       legend: { show: false, data: legendNames, selected },
-      axisPointer: { link: [{ xAxisIndex: 'all' }], lineStyle: { color: t.axis, width: 1 }, label: { backgroundColor: t.text2 } },
+      axisPointer: { link: [{ xAxisIndex: 'all' }], lineStyle: { color: t.axis, width: 1, type: 'solid' }, label: { show: false } },
       tooltip: {
+        ...tipBox(t),
         trigger: 'axis',
-        confine: true,
-        backgroundColor: t.surface,
-        borderColor: t.border,
-        borderWidth: 1,
-        padding: [8, 10],
-        textStyle: { color: t.text, fontSize: 12 },
-        extraCssText: 'box-shadow: 0 8px 24px rgba(0,0,0,.18); border-radius: 10px;',
         axisPointer: { type: 'line' },
-        formatter: (items) => tooltipHtml(items, t),
-      },
-      toolbox: {
-        right: 8,
-        top: 0,
-        itemSize: 14,
-        iconStyle: { borderColor: t.text3 },
-        emphasis: { iconStyle: { borderColor: t.primary } },
-        feature: {
-          dataZoom: { yAxisIndex: 'none', title: { zoom: 'Box zoom', back: 'Undo zoom' } },
-          restore: { title: 'Reset' },
-          saveAsImage: { title: 'Save PNG', backgroundColor: t.surface, pixelRatio: 2 },
-        },
+        formatter: (items) => tooltipHtml(items),
       },
       dataZoom: [
         { type: 'inside', xAxisIndex: allX, filterMode: 'none', zoomOnMouseWheel: true, moveOnMouseMove: true },
@@ -199,16 +221,11 @@ export function createTimeChart(el, opts = {}) {
                 type: 'slider',
                 xAxisIndex: allX,
                 filterMode: 'none',
-                bottom: 10,
-                height: 26,
-                borderColor: t.border,
-                backgroundColor: 'transparent',
-                fillerColor: t.primarySoft,
-                handleStyle: { color: t.surface, borderColor: t.primary },
-                moveHandleStyle: { color: t.primary, opacity: 0.4 },
-                dataBackground: { lineStyle: { color: t.axis }, areaStyle: { color: t.grid } },
-                selectedDataBackground: { lineStyle: { color: t.primary }, areaStyle: { color: t.primarySoft } },
-                textStyle: { color: t.text3 },
+                bottom: 6,
+                height: 22,
+                left,
+                right: 24,
+                ...sliderStyle(t),
                 labelFormatter: (v) => (v ? new Date(v).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''),
               },
             ]),
@@ -228,23 +245,20 @@ export function createTimeChart(el, opts = {}) {
     }
   }
 
-  function tooltipHtml(items, t) {
+  function tooltipHtml(items) {
     if (!items || !items.length) return '';
     const ts = items[0].axisValue;
-    const head = `<div style="font-weight:600;color:${t.text2};margin-bottom:6px">${esc(new Date(ts).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }))}</div>`;
+    const head = `<div class="tip-time">${esc(new Date(ts).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }))}</div>`;
     const unitById = new Map();
     for (const p of panels) for (const s of p.series) unitById.set(String(s.id), s.unit || p.unit || '');
     const rows = items
       .filter((it) => it.value && it.value[1] !== null && it.value[1] !== undefined)
       .map((it) => {
         const unit = unitById.get(it.seriesId) || '';
-        return `<div style="display:flex;align-items:center;gap:8px;line-height:1.7">
-          <span style="width:12px;height:2px;border-radius:1px;background:${it.color};display:inline-block"></span>
-          <b style="color:${t.text};font-variant-numeric:tabular-nums">${esc(fmtNumber(it.value[1]))}${unit ? ` ${esc(unit)}` : ''}</b>
-          <span style="color:${t.text2}">${esc(it.seriesName)}</span></div>`;
+        return tipRow(it.color, it.seriesName, `${fmtNumber(it.value[1])}${unit ? ` ${unit}` : ''}`);
       })
       .join('');
-    return head + (rows || `<div style="color:${t.text3}">No data</div>`);
+    return `<div class="tip">${head}${rows || '<div class="tip-time">No reading at this time</div>'}</div>`;
   }
 
   chart.on('datazoom', () => {
@@ -254,8 +268,9 @@ export function createTimeChart(el, opts = {}) {
     zoom = { start: dz.start, end: dz.end };
     if (state.opts.onZoom) state.opts.onZoom(dz.startValue, dz.endValue, zoom);
   });
-  chart.on('restore', () => {
+  chart.getZr().on('dblclick', () => {
     zoom = null;
+    chart.dispatchAction({ type: 'dataZoom', start: 0, end: 100 });
   });
 
   const api = {
@@ -264,6 +279,9 @@ export function createTimeChart(el, opts = {}) {
       panels = newPanels;
       if (!keepZoom) zoom = null;
       chart.setOption(build(), { notMerge: true });
+    },
+    setRange(range) {
+      state.opts.xRange = range;
     },
     setType(type) {
       state.opts.type = type;
@@ -309,42 +327,21 @@ export function createBarChart(el, opts = {}) {
     return {
       backgroundColor: 'transparent',
       textStyle: { fontFamily: getComputedStyle(document.body).fontFamily },
-      grid: { left: 58, right: 20, top: 36, bottom: categories.length > 14 && !opts.noSlider ? 70 : 40 },
+      grid: { left: 48, right: 12, top: 30, bottom: categories.length > 14 && !opts.noSlider ? 64 : 32 },
       legend: { show: false, data: series.map((s) => s.name), selected },
       tooltip: {
+        ...tipBox(t),
         trigger: 'axis',
-        axisPointer: { type: 'shadow', shadowStyle: { color: t.primarySoft } },
-        confine: true,
-        backgroundColor: t.surface,
-        borderColor: t.border,
-        textStyle: { color: t.text, fontSize: 12 },
-        extraCssText: 'box-shadow: 0 8px 24px rgba(0,0,0,.18); border-radius: 10px;',
-        formatter: (items) => {
-          const head = `<div style="font-weight:600;color:${t.text2};margin-bottom:6px">${esc(items[0].axisValue)}</div>`;
-          return (
-            head +
-            items
-              .map(
-                (it) => `<div style="display:flex;align-items:center;gap:8px;line-height:1.7">
-                <span style="width:10px;height:10px;border-radius:3px;background:${it.color};display:inline-block"></span>
-                <b style="font-variant-numeric:tabular-nums">${esc(it.value === null || it.value === undefined ? '—' : fmtNumber(it.value, 1))} ${esc(unit)}</b>
-                <span style="color:${t.text2}">${esc(it.seriesName)}</span></div>`
-              )
-              .join('')
-          );
-        },
-      },
-      toolbox: {
-        right: 4,
-        top: -4,
-        itemSize: 14,
-        iconStyle: { borderColor: t.text3 },
-        feature: { saveAsImage: { title: 'Save PNG', backgroundColor: t.surface, pixelRatio: 2 } },
+        axisPointer: { type: 'shadow', shadowStyle: { color: t.fill } },
+        formatter: (items) =>
+          `<div class="tip"><div class="tip-time">${esc(items[0].axisValue)}</div>${items
+            .map((it) => tipRow(it.color, it.seriesName, it.value === null || it.value === undefined ? 'no reading' : `${fmtNumber(it.value, 1)} ${unit}`))
+            .join('')}</div>`,
       },
       dataZoom: categories.length > 14 && !opts.noSlider
         ? [
             { type: 'inside' },
-            { type: 'slider', height: 22, bottom: 8, borderColor: t.border, fillerColor: t.primarySoft, textStyle: { color: t.text3 }, handleStyle: { color: t.surface, borderColor: t.primary } },
+            { type: 'slider', height: 20, bottom: 6, left: 48, right: 12, ...sliderStyle(t) },
           ]
         : [{ type: 'inside' }],
       xAxis: {
@@ -352,13 +349,13 @@ export function createBarChart(el, opts = {}) {
         data: categories,
         axisLine: { lineStyle: { color: t.axis } },
         axisTick: { show: false },
-        axisLabel: { color: t.text3, hideOverlap: true },
+        axisLabel: { color: t.text2, fontSize: 11, hideOverlap: true },
       },
       yAxis: {
         type: 'value',
         name: unit,
-        nameTextStyle: { color: t.text3 },
-        axisLabel: { color: t.text3, formatter: compact },
+        nameTextStyle: { color: t.text2, fontSize: 11, align: 'right' },
+        axisLabel: { color: t.text2, fontSize: 11, formatter: compact },
         splitLine: { lineStyle: { color: t.grid } },
       },
       series: series.map((s) => ({
@@ -366,9 +363,9 @@ export function createBarChart(el, opts = {}) {
         type: 'bar',
         data: s.data,
         color: s.color,
-        barMaxWidth: 24,
+        barMaxWidth: 22,
         barGap: '12%',
-        itemStyle: { borderRadius: [4, 4, 0, 0] },
+        itemStyle: { borderRadius: [3, 3, 0, 0] },
         emphasis: { focus: 'series' },
       })),
     };
@@ -419,23 +416,13 @@ export function createCurveChart(el) {
       grid: { left: 52, right: wide ? 112 : 18, top: 26, bottom: 42 },
       legend: { show: false },
       tooltip: {
+        ...tipBox(t),
         trigger: 'axis',
-        axisPointer: { type: 'line', lineStyle: { color: t.axis } },
-        confine: true,
-        backgroundColor: t.surface,
-        borderColor: t.border,
-        textStyle: { color: t.text, fontSize: 12 },
-        extraCssText: 'box-shadow: 0 8px 24px rgba(0,0,0,.18); border-radius: 10px;',
+        axisPointer: { type: 'line', lineStyle: { color: t.axis, type: 'solid' } },
         formatter: (items) =>
-          `<div style="font-weight:600;color:${t.text2};margin-bottom:6px">${esc(fmtNumber(items[0].axisValue))} ${esc(xUnit)} battery</div>` +
-          items
-            .map(
-              (it) => `<div style="display:flex;align-items:center;gap:8px;line-height:1.7">
-                <span style="width:10px;height:10px;border-radius:50%;background:${it.color};display:inline-block"></span>
-                <b style="font-variant-numeric:tabular-nums">${esc(fmtNumber(it.value[1], 1))}${esc(yUnit)}</b>
-                <span style="color:${t.text2}">${esc(it.seriesName)}</span></div>`
-            )
-            .join(''),
+          `<div class="tip"><div class="tip-time">${esc(fmtNumber(items[0].axisValue))} ${esc(xUnit)} battery</div>${items
+            .map((it) => tipRow(it.color, it.seriesName, `${fmtNumber(it.value[1], 1)}${yUnit}`))
+            .join('')}</div>`,
       },
       xAxis: {
         type: 'value',
@@ -444,17 +431,17 @@ export function createCurveChart(el) {
         name: xUnit,
         nameLocation: 'middle',
         nameGap: 26,
-        nameTextStyle: { color: t.text3 },
+        nameTextStyle: { color: t.text2, fontSize: 11 },
         axisLine: { lineStyle: { color: t.axis } },
         axisTick: { show: false },
-        axisLabel: { color: t.text3 },
+        axisLabel: { color: t.text2, fontSize: 11 },
         splitLine: { show: false },
       },
       yAxis: {
         type: 'value',
         min: yMin,
         max: 100,
-        axisLabel: { color: t.text3, formatter: (v) => `${v}${yUnit}` },
+        axisLabel: { color: t.text2, fontSize: 11, formatter: (v) => `${v}${yUnit}` },
         splitLine: { lineStyle: { color: t.grid } },
       },
       series: series.map((s, i) => ({
@@ -468,15 +455,15 @@ export function createCurveChart(el) {
         lineStyle: { width: 2, cap: 'round', join: 'round' },
         itemStyle: { borderColor: t.surface, borderWidth: 2 },
         emphasis: { focus: 'series' },
-        endLabel: wide ? { show: true, formatter: () => s.name, color: t.text2, fontSize: 11, distance: 6, width: 100, overflow: 'truncate' } : undefined,
+        endLabel: wide ? { show: true, formatter: () => s.name, color: t.text2, fontSize: 12, distance: 6, width: 100, overflow: 'truncate' } : undefined,
         labelLayout: { hideOverlap: true },
         markLine:
           i === 0 && marker
             ? {
                 silent: true,
                 symbol: 'none',
-                lineStyle: { color: t.text3, type: 'dashed', width: 1 },
-                label: { formatter: marker.label, color: t.text2, fontSize: 11, position: 'insideEndTop' },
+                lineStyle: { color: t.text3, type: 'solid', width: 1 },
+                label: { formatter: marker.label, color: t.text2, fontSize: 12, position: 'insideEndTop' },
                 data: [{ xAxis: marker.x }],
               }
             : undefined,
@@ -533,5 +520,5 @@ export function renderSeriesTable(container, panels, maxRows = 3000) {
       </table>
     </div>
     ${sorted.length > maxRows ? `<p class="small faint" style="margin-top:8px">Showing the latest ${maxRows} of ${sorted.length} rows. Use CSV export for everything.</p>` : ''}
-    ${!sorted.length ? '<div class="empty">No data in this range</div>' : ''}`;
+    ${!sorted.length ? '<div class="empty">No readings in this range.</div>' : ''}`;
 }
