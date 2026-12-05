@@ -365,10 +365,17 @@ What each setting does is taken from the inverter's own manual (SUN-3.6/5/6/7/7.
 | Time of Use → **Batt** (level) | The slot's target: below it "the battery needs to be charged" when there is a source; above it "the battery can discharge". | read and write |
 | Battery Setting → **Low Batt** | On-grid, with Grid charge ticked, "the battery SOC will remain above" it. | read and write |
 | Battery Setting → **Shutdown** | Off-grid: the battery discharges to it, then the inverter's output shuts down. | read only |
+| System Work Mode → **Grid Peak Shaving**, Power | "When it is active, grid power will be limited within the set value. If the grid peak-shaving power plus PV power plus battery power cannot meet the power consumption of the load, the grid peak-shaving will be invalid, and the power taken from the grid can exceed this set value." | write only |
+| Advanced Function → **Gen peak-shaving** (with *Generator input rated power* on GEN PORT USE) | "Limit the maximum output power of the generator to the set rated power". | not available |
+| **Grid Setting** (everything behind "Unlock Grid Setting") | Grid standard, frequency and type, connect and protection limits, power factor, F(W), V(W), V(Q). | not available |
 
 The rules change the six slots' level and their **Grid charge** and **Gen charge** ticks, and, for a limit on the
 grid, the **grid charge current**. They never change **Max A Charge**. The battery mode (by charge level or by
 voltage) can only be chosen on the inverter.
+
+**Grid peak shaving** is set on the Inverter page (System). DeyeCloud takes the switch and the power in one command
+and has no read for either, so the page shows what the app last sent, not what the inverter has: a change made on the
+inverter's own screen doesn't show. Rules don't touch it.
 
 - While a rule that charges is active, its tick is switched on in all six slots and their level set to the rule's
   target. When none is, both ticks are switched off and each slot's level goes back to what it was. Slot times and
@@ -460,8 +467,8 @@ for inverter settings, hourly, `/config/battery`, `/config/system`, `/config/tou
 Settings are changed **only** when an admin confirms a change on the Inverter settings page, or by rules an
 admin set up that charge the battery (they change only the time-of-use slots), through
 `/order/sys/energyPattern/update`, `/order/sys/workMode/update`, `/order/sys/solarSell/control`,
-`/order/sys/power/update`, `/order/battery/parameter/update`, `/order/battery/modeControl`,
-`/order/sys/tou/switch` and `/order/sys/tou/update`. The collector never changes settings on its own; it only
+`/order/sys/power/update`, `/order/gridPeakShaving/control`, `/order/battery/parameter/update`,
+`/order/battery/modeControl`, `/order/sys/tou/switch` and `/order/sys/tou/update`. The collector never changes settings on its own; it only
 carries on sending changes already queued. Battery type and raw Modbus commands are deliberately
 not offered.
 

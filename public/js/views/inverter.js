@@ -46,6 +46,7 @@ function currentValues(st) {
     maxSellPower: s.maxSellPower ?? null,
     maxSolarPower: s.maxSolarPower ?? null,
     zeroExportPower: s.zeroExportPower ?? null,
+    gridPeakShaving: s.gridPeakShaving ?? null,
     battLow: b.battLowCapacity ?? null,
     maxChargeCurrent: b.maxChargeCurrent ?? null,
     maxDischargeCurrent: b.maxDischargeCurrent ?? null,
@@ -68,6 +69,7 @@ export function show(field, v, fields) {
   if (f.type === 'bool') return v ? 'On' : 'Off';
   if (f.type === 'enum') return LABELS[v] || v;
   if (f.type === 'int') return `${fmtNumber(v, 0)} ${f.unit}`;
+  if (f.type === 'peakShaving') return `${v.on ? 'On' : 'Off'}, ${fmtNumber(v.power, 0)} ${f.unit}`;
   if (f.type === 'touSwitch') return v.on ? `On (${v.days.length === 7 ? 'every day' : v.days.map(dayShort).join(', ')})` : 'Off';
   if (f.type === 'touSlots') return v.map((x) => `${x.time} ${x.soc}%`).join(' · ');
   return JSON.stringify(v);
@@ -191,6 +193,10 @@ export async function mount(root, ctx) {
   function renderSystem(force) {
     if (dirty.has('system') && !force) return;
     const cur = currentValues(inv().settings || {});
+    const ps = fields.gridPeakShaving;
+    const shave = cur.gridPeakShaving;
+    const shaveAt = (((inv().settings || {}).confirmed || {}).gridPeakShaving || {}).ts;
+    delete $('#f-system', root).dataset.peak;
     $('#f-system', root).innerHTML = `
       <div class="form-grid">
         ${enumSelect('energyPattern', cur.energyPattern, fields.energyPattern)}
@@ -199,8 +205,13 @@ export async function mount(root, ctx) {
         ${num('maxSellPower', cur.maxSellPower, fields.maxSellPower)}
         ${num('maxSolarPower', cur.maxSolarPower, fields.maxSolarPower)}
         ${num('zeroExportPower', cur.zeroExportPower, fields.zeroExportPower)}
+        <label class="field">${esc(ps.label)}
+          <select name="peakOn" data-peak ${disabled}>${shave ? '' : '<option value="">not set from here</option>'}<option value="on" ${shave && shave.on ? 'selected' : ''}>On</option><option value="off" ${shave && !shave.on ? 'selected' : ''}>Off</option></select></label>
+        <label class="field"><span>${esc(ps.label)} power <span class="hint">${esc(ps.unit)} · from the grid</span></span>
+          <input type="number" name="peakPower" data-peak min="${ps.min}" max="${ps.max}" step="1" value="${shave ? esc(shave.power) : ''}" placeholder="not set from here" ${disabled}></label>
       </div>
       <p class="small faint" style="margin:0">Battery first: solar charges the battery before covering the home. Load first: solar covers the home first.</p>
+      <p class="small faint" style="margin:0">Grid peak shaving, from the inverter's manual: "grid power will be limited within the set value. If the grid peak-shaving power plus PV power plus battery power cannot meet the power consumption of the load, the grid peak-shaving will be invalid, and the power taken from the grid can exceed this set value." DeyeCloud can set it but cannot read it back: ${shave ? `what shows here is what this app last sent${shaveAt ? ` (${esc(fmtAgo(shaveAt))})` : ''}, so a change made on the inverter's own screen doesn't show` : 'it shows here once it has been set from this app'}. The switch and the power are always sent together.</p>
       ${saveBtn('Save System Settings')}`;
     dirty.delete('system');
   }
@@ -310,7 +321,8 @@ export async function mount(root, ctx) {
     if (!canEdit) return;
     for (const [id, key] of [['#f-battery', 'battery'], ['#f-system', 'system'], ['#f-tou', 'tou']]) {
       const form = $(id, root);
-      form.oninput = () => {
+      form.oninput = (e) => {
+        if (e.target.dataset && 'peak' in e.target.dataset) form.dataset.peak = '1';
         dirty.add(key);
         const hint = $('[data-dirty]', form);
         if (hint) hint.textContent = 'Unsaved changes';
@@ -325,7 +337,18 @@ export async function mount(root, ctx) {
     };
     $('#f-system', root).onsubmit = (e) => {
       e.preventDefault();
-      submit(changesFrom(e.target, ['energyPattern', 'workMode', 'solarSell', 'maxSellPower', 'maxSolarPower', 'zeroExportPower']));
+      const changes = changesFrom(e.target, ['energyPattern', 'workMode', 'solarSell', 'maxSellPower', 'maxSolarPower', 'zeroExportPower']);
+      // Peak shaving is one command carrying both the switch and the power, so both must be filled in.
+      // It cannot be read back, so touching either control sends it again even with the same values.
+      const on = e.target.elements.peakOn.value;
+      const power = e.target.elements.peakPower.value;
+      if (on !== '' || power !== '') {
+        if (on === '') return toast('Grid peak shaving: choose On or Off', 'err');
+        if (power === '') return toast('Grid peak shaving: enter the power too. DeyeCloud needs it with every change, also to turn it off', 'err');
+        const v = { on: on === 'on', power: Number(power) };
+        if (e.target.dataset.peak || !same(v, currentValues(inv().settings || {}).gridPeakShaving)) changes.gridPeakShaving = v;
+      }
+      submit(changes);
     };
     $('#f-tou', root).onsubmit = (e) => {
       e.preventDefault();

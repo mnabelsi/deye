@@ -613,6 +613,15 @@ api.post('/order/battery/modeControl', (req, res) => {
   if (!key) return res.json(fail('1000002', 'invalid param'));
   order(res, () => (inverter[key] = body(req).action));
 });
+// Like the real service: all three fields are required, and no read reports this setting back.
+api.post('/order/gridPeakShaving/control', (req, res) => {
+  const { action, power } = body(req);
+  if (!['on', 'off'].includes(action) || !Number.isInteger(power)) return res.json(fail('1000002', 'invalid param'));
+  order(res, () => {
+    inverter.gridPeakShaving = { action, power };
+    console.log(`[mock] grid peak shaving ${action}, ${power} W`);
+  });
+});
 api.post('/order/sys/tou/switch', (req, res) => order(res, () => {
   inverter.touAction = body(req).action;
   if (body(req).action === 'on') inverter.touDays = body(req).days || inverter.touDays;

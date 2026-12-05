@@ -246,6 +246,11 @@ class DeyeClient {
     return this.command('/order/battery/modeControl', { deviceSn, batteryModeType, action: on ? 'on' : 'off' });
   }
 
+  /** DeyeCloud's documentation marks all three fields as required, so the power goes with every change. */
+  setGridPeakShaving(deviceSn, on, power) {
+    return this.command('/order/gridPeakShaving/control', { deviceSn, action: on ? 'on' : 'off', power });
+  }
+
   setTouSwitch(deviceSn, on, days) {
     return this.command('/order/sys/tou/switch', on && days && days.length ? { deviceSn, action: 'on', days } : { deviceSn, action: on ? 'on' : 'off' });
   }

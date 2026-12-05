@@ -106,6 +106,19 @@ const FIELDS = {
     set: (c, v) => (c.system.zeroExportPower = v),
     send: (cl, sn, v) => cl.setSystemPower(sn, 'ZERO_EXPORT_POWER', v),
   },
+  // DeyeCloud can set this but has no read for it, so the app only knows what it last sent itself
+  // (`keep`: that stays on the page until it is set again, however long ago it was).
+  gridPeakShaving: {
+    label: 'Grid peak shaving',
+    type: 'peakShaving',
+    min: 0,
+    max: 100000,
+    unit: 'W',
+    keep: true,
+    get: (c) => c.system.gridPeakShaving ?? null,
+    set: (c, v) => (c.system.gridPeakShaving = v),
+    send: (cl, sn, v) => cl.setGridPeakShaving(sn, v.on, v.power),
+  },
   battLow: {
     label: 'Batt Low',
     ...int(5, 95, '%'),
@@ -240,6 +253,14 @@ function validate(name, value) {
       }
       return n;
     }
+    case 'peakShaving': {
+      if (!value || typeof value.on !== 'boolean') throw badRequest(`${f.label}: on or off`);
+      const n = Number(value.power);
+      if (!given(value.power) || !Number.isInteger(n) || n < f.min || n > f.max) {
+        throw badRequest(`${f.label}: the power as a whole number from ${f.min} to ${f.max} ${f.unit}`);
+      }
+      return { on: value.on, power: n };
+    }
     case 'touSwitch': {
       if (!value || typeof value.on !== 'boolean') throw badRequest('Time of use: on or off');
       if (!value.on) return { on: false, days: [] };
@@ -294,6 +315,7 @@ function merge(src) {
       maxSolarPower: pick(live.maxSolarPower, cs.maxSolarPower),
       zeroExportPower: pick(live.zeroExportPower, cs.zeroExportPower),
       solarSellAction: pick(live.solarSellAction),
+      gridPeakShaving: null,
     },
     tou: {
       touAction: pick(live.touAction, ct.touAction),
@@ -306,14 +328,14 @@ function merge(src) {
 /**
  * Rebuilds the merged settings, then lays changes the inverter has confirmed on top: DeyeCloud's
  * stored copy can take a while to catch up. A confirmation stops counting once a newer live read
- * reports that setting, or after CONFIRMED_TTL.
+ * reports that setting, or after CONFIRMED_TTL (never for a setting DeyeCloud has no read for).
  */
 function rebuild(cfg) {
   const view = merge(cfg.sources || {});
   const liveAt = (cfg.sourceAt || {}).live || 0;
   for (const [name, c] of Object.entries(cfg.confirmed || {})) {
     const f = FIELDS[name];
-    if (!f || nowSec() - c.ts > CONFIRMED_TTL || (f.live && liveAt > c.ts)) {
+    if (!f || (!f.keep && nowSec() - c.ts > CONFIRMED_TTL) || (f.live && liveAt > c.ts)) {
       delete cfg.confirmed[name];
       continue;
     }
@@ -463,7 +485,8 @@ async function queueChanges(sn, changes, user) {
   const rows = [];
   for (const [name, value] of valid) {
     const old = FIELDS[name].get(cur);
-    if (old !== null && old !== undefined && same(old, value)) continue;
+    // A setting with no read may have been changed on the inverter since, so it can be sent again as it is.
+    if (old !== null && old !== undefined && same(old, value) && !FIELDS[name].keep) continue;
     rows.push([sn, name, old === null || old === undefined ? null : JSON.stringify(old), JSON.stringify(value), 'pending', user.id, user.username, nowSec()]);
   }
   if (rows.length) {
