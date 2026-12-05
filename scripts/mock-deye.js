@@ -526,6 +526,9 @@ const inverter = {
   gridChargeAction: 'on',
   gridChargeAmpere: 60,
   genChargeAction: 'on',
+  genChargeAmpere: 40,
+  genChargeStart: 30,
+  gridChargeStart: 40,
   energyPattern: 'LOAD_FIRST',
   workMode: 'ZERO_EXPORT_TO_CT',
   solarSellAction: 'off',
@@ -541,10 +544,10 @@ const ORDER_MS = 4000;
 const orders = new Map();
 let nextOrder = 7000001;
 
-// Queues a command; `apply` runs when it succeeds.
-function order(res, apply) {
+// Queues a command; `apply` runs when it succeeds and `reply` gives what the inverter answered.
+function order(res, apply, reply) {
   const id = nextOrder++;
-  orders.set(id, { at: Date.now(), apply, done: false });
+  orders.set(id, { at: Date.now(), apply, reply, done: false });
   res.json(ok({ orderId: id, connectionStatus: 1, collectionTime: Math.floor(Date.now() / 1000) }));
 }
 
@@ -552,6 +555,7 @@ function settle(id) {
   const o = orders.get(id);
   if (!o || o.done || Date.now() - o.at < ORDER_MS) return o;
   o.done = true;
+  if (o.reply) o.result = o.reply();
   if (o.apply) {
     o.apply();
     setTimeout(() => (stored = JSON.parse(JSON.stringify(inverter))), 60000).unref();
@@ -562,7 +566,7 @@ function settle(id) {
 api.get('/order/:id', (req, res) => {
   const o = settle(Number(req.params.id));
   if (!o) return res.json(fail('2101040', 'order not found'));
-  res.json(ok({ orderId: Number(req.params.id), status: o.done ? 666 : 100, error: null }));
+  res.json(ok({ orderId: Number(req.params.id), status: o.done ? 666 : 100, error: null, orderResult: o.done ? o.result || null : null }));
 });
 
 api.post('/config/battery', (req, res) => {
@@ -621,6 +625,34 @@ api.post('/order/gridPeakShaving/control', (req, res) => {
     inverter.gridPeakShaving = { action, power };
     console.log(`[mock] grid peak shaving ${action}, ${power} W`);
   });
+});
+// A Modbus frame passed to the inverter, as the Deye app's "Customized Command" does. This pretend
+// inverter answers reads of registers 226 to 230 and a write to 227 (the generator charge
+// current), and refuses everything else with a Modbus exception.
+const { crc16 } = require('../src/modbus');
+const withCrc = (bytes) => {
+  const c = crc16(bytes);
+  return Buffer.from([...bytes, c & 0xff, c >> 8]).toString('hex').toUpperCase();
+};
+api.post('/order/customControl', (req, res) => {
+  const hex = String(body(req).content || '').toUpperCase();
+  if (!/^([0-9A-F]{2}){8,}$/.test(hex)) return res.json(fail('1000002', 'invalid param'));
+  const b = [...Buffer.from(hex, 'hex')];
+  const c = crc16(b.slice(0, -2));
+  if (b[b.length - 2] !== (c & 0xff) || b[b.length - 1] !== c >> 8) return res.json(fail('1000002', 'invalid param'));
+  const [addr, fn] = b;
+  const start = (b[2] << 8) | b[3];
+  const count = (b[4] << 8) | b[5];
+  const regs = () => ({ 226: inverter.genChargeStart, 227: inverter.genChargeAmpere, 228: 4900, 229: inverter.gridChargeStart, 230: inverter.gridChargeAmpere });
+  console.log(`[mock] modbus ${hex}`);
+  if (fn === 0x03 && count >= 1 && Array.from({ length: count }, (_, i) => start + i).every((r) => r in regs())) {
+    return order(res, null, () => withCrc([addr, 0x03, count * 2, ...Array.from({ length: count }, (_, i) => regs()[start + i]).flatMap((v) => [v >> 8, v & 0xff])]));
+  }
+  if (fn === 0x10 && start === 227 && count === 1 && b[6] === 2) {
+    const value = (b[7] << 8) | b[8];
+    return order(res, () => (inverter.genChargeAmpere = value), () => withCrc([addr, 0x10, 0, 227, 0, 1]));
+  }
+  order(res, null, () => withCrc([addr, fn | 0x80, 0x02]));
 });
 api.post('/order/sys/tou/switch', (req, res) => order(res, () => {
   inverter.touAction = body(req).action;

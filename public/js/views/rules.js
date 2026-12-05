@@ -387,28 +387,22 @@ function mountEditor(root, ctx, env) {
   function chargeNote(a) {
     const from = a.source === 'grid' ? names.grid : names.generator;
     const below = draft.when.type === 'conditions' && draft.when.match === 'all' ? draft.when.conditions.find((c) => c.type === 'soc' && (c.op === 'lt' || c.op === 'lte') && Number(c.value) < Number(a.target)) : null;
-    const how = below
-      ? `It starts when the battery is under ${below.value}%, runs on until it reaches ${a.target}%, then waits until the battery is low again.`
-      : `While this rule is active the battery charges from ${from} up to ${a.target}% and is kept there.`;
-    return `${how} When the rule ends, ${from} stops charging the battery; solar still does. ${rateNote(a, from)}`;
+    const how = below ? `Starts under ${below.value}%, stops at ${a.target}%.` : `Keeps the battery at ${a.target}% from ${from} while the rule is on.`;
+    return `${how}${rateNote(a)}`;
   }
 
   /**
-   * How fast it charges. The inverter's manual names a charge current for each source ("Grid
-   * Charge" A, "Gen Charge" A); DeyeCloud can change the grid's only.
+   * What a power limit becomes on the inverter: that source's charge current in amps ("Grid
+   * Charge" A or "Gen Charge" A in its manual), the same sum as the server's.
    */
-  function rateNote(a, from) {
-    if (a.source !== 'grid') return `How fast ${from} charges is set on the inverter itself: Battery Setting, the A next to “Gen Charge”. DeyeCloud can’t change it, so this app leaves it alone.`;
-    const inv = data.inverters.find((x) => !draft.stationId || x.stationId === draft.stationId) || data.inverters[0] || {};
-    const label = 'grid charge current';
-    const has = inv.amps ? inv.amps.gridChargeAmpere : null;
+  function rateNote(a) {
     const w = Number(a.power);
-    if (!w) return `It charges as fast as the inverter’s ${label} allows${has !== null && has !== undefined ? ` (${has} A now)` : ''}.`;
+    if (!w) return '';
+    const inv = data.inverters.find((x) => !draft.stationId || x.stationId === draft.stationId) || data.inverters[0] || {};
     const v = inv.batteryVolts;
-    // The same sum as the server's: rounded down, with room for the voltage rising while it charges.
-    const amps = v ? Math.min(350, Math.max(1, Math.floor(w / (v * 1.05)))) : null;
-    const set = amps ? `set to ${amps} A (from the battery’s ${v.toFixed(1)} V)` : 'worked out from the battery’s voltage and set';
-    return `The inverter takes amps, not watts: its ${label} (the most the battery is charged with when only ${from} charges it) is ${set} before charging starts, and put back when the rules let go.`;
+    if (!v) return ' The limit is set on the inverter in amps, and put back when charging stops.';
+    const amps = Math.min(a.source === 'grid' ? 350 : 185, Math.max(1, Math.floor(w / (v * 1.05))));
+    return ` ${w.toLocaleString('en-US')} W ≈ ${(w / 220).toFixed(1)} A AC · ${amps} A on the inverter, put back when charging stops.`;
   }
 
   function actionHtml(a, i, list) {
@@ -421,7 +415,7 @@ function mountEditor(root, ctx, env) {
           ${devs.status.connected ? '' : '<p class="small muted edit-wide">eWeLink is not connected, so this can’t switch anything yet. <a href="#/settings?section=ewelink">Connect it in Settings</a>.</p>'}</div>`;
       }
       case 'charge': {
-        return `<div class="edit-row" data-scope="${scope}">${icon('battery')}<span>Charge the battery from</span>${sel('source', a.source, [['grid', names.grid], ['generator', names.generator]])}<span class="edit-group"><span>up to</span>${num('target', a.target, 10, 100)}<span>%</span></span>${a.source === 'grid' ? `<span class="edit-group"><span>at no more than</span><input type="number" data-f="power" value="${esc(a.power || '')}" min="100" max="30000" step="50" class="num watts" placeholder="any" aria-label="Charging power limit in watts, empty for no limit"><span>W</span></span>` : ''}${remove(scope)}
+        return `<div class="edit-row" data-scope="${scope}">${icon('battery')}<span>Charge the battery from</span>${sel('source', a.source, [['grid', names.grid], ['generator', names.generator]])}<span class="edit-group"><span>up to</span>${num('target', a.target, 10, 100)}<span>%</span></span><span class="edit-group"><span>at no more than</span><input type="number" data-f="power" value="${esc(a.power || '')}" min="100" max="30000" step="50" class="num watts" placeholder="any" aria-label="Charging power limit in watts, empty for no limit"><span>W</span></span>${remove(scope)}
           <p class="small muted edit-wide" data-note="${scope}">${esc(chargeNote(a))}</p></div>`;
       }
       case 'message':
@@ -607,9 +601,7 @@ function mountEditor(root, ctx, env) {
       const f = el.dataset.f;
       obj[f] = f === 'deviceId' && scope === 'when' ? el.value || null : read(el);
       if (f === 'deviceId' && obj.type === 'switch') obj.channel = null;
-      // A power limit is for the grid only: it goes when the source changes to the generator.
-      if (f === 'source' && obj.type === 'charge' && obj.source !== 'grid') delete obj.power;
-      redraw = ['deviceId', 'state', 'match'].includes(f) || (f === 'source' && obj.type === 'charge');
+      redraw = ['deviceId', 'state', 'match'].includes(f);
       paintCheck();
     }
     if (redraw && e.type === 'change' && (el.tagName === 'SELECT' || el.type === 'checkbox')) render();

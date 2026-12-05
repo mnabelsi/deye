@@ -251,6 +251,14 @@ class DeyeClient {
     return this.command('/order/gridPeakShaving/control', { deviceSn, action: on ? 'on' : 'off', power });
   }
 
+  /**
+   * A Modbus frame (hex, with its checksum) passed to the inverter as it is. Only src/modbus.js
+   * builds these. The inverter's answer comes back in the order's result.
+   */
+  customControl(deviceSn, content, timeoutSeconds = 60) {
+    return this.command('/order/customControl', { deviceSn, content, timeoutSeconds });
+  }
+
   setTouSwitch(deviceSn, on, days) {
     return this.command('/order/sys/tou/switch', on && days && days.length ? { deviceSn, action: 'on', days } : { deviceSn, action: on ? 'on' : 'off' });
   }
