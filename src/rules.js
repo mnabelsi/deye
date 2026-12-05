@@ -15,8 +15,8 @@
 //          inverter     an inverter setting is changed
 //
 //   then   switch       turn a smart device on or off (and, if asked, back when the rule ends)
-//          charge       charge the battery from the grid or the generator up to a level; from the
-//                       grid, at no more than a power if one is given
+//          charge       charge the battery from the grid or the generator up to a level, at no
+//                       more than a power if one is given
 //          message      send a WhatsApp message
 //          record       mark it in Activity and Patterns, worked out from the stored history
 //
@@ -539,8 +539,7 @@ async function step(row, ctx) {
           const k = charge.source === 'grid' ? 'grid' : 'gen';
           w[k] = Math.max(w[k] || 0, charge.target);
           // The lowest limit wins when several rules charge from the same source.
-          // Only the grid: the inverter's own setting for the generator can't be reached through DeyeCloud.
-          if (charge.power && k === 'grid') w.gridWatts = Math.min(w.gridWatts || Infinity, charge.power);
+          if (charge.power) w[`${k}Watts`] = Math.min(w[`${k}Watts`] || Infinity, charge.power);
           ctx.want.set(c.station.id, w);
         }
       }

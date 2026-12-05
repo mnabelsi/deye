@@ -5,9 +5,12 @@
 // /config/system, /config/tou), which can lag, and a live read that asks the inverter itself
 // (/strategy/dynamicControl/read). Each change is a DeyeCloud command; they are sent one at a time
 // per inverter (overlapping commands are rejected) and followed until the inverter confirms them.
+// DeyeCloud has no command for the generator charge current, so that one setting is read and
+// written with Modbus frames (src/modbus.js) through /order/customControl.
 
 const db = require('./db');
 const settings = require('./settings');
+const modbus = require('./modbus');
 
 const META = new Set(['code', 'msg', 'success', 'requestId']);
 const CMD_LOCK = 'deye_monitor_inverter_commands';
@@ -51,7 +54,8 @@ function orderError(o) {
 const int = (min, max, unit) => ({ type: 'int', min, max, unit });
 
 /**
- * Every setting the Inverter page can change: how it is validated, where its current value is in
+ * Every setting that can be changed (the Inverter page offers the two charge currents; the rules
+ * use the time of use, the charge switches and the charge currents): how it is validated, where its current value is in
  * the merged settings (`get`/`set`), the key of the live read that reports it (`live`, if any)
  * and the command that changes it. Ranges stay inside what Deye inverters accept; the inverter
  * also clamps values to its own model's limits.
@@ -149,6 +153,16 @@ const FIELDS = {
     get: (c) => c.battery.gridChargeAmpere,
     set: (c, v) => (c.battery.gridChargeAmpere = v),
     send: (cl, sn, v) => cl.setBatteryParameter(sn, 'GRID_CHARGE_AMPERE', v),
+  },
+  // By Modbus: `check` makes sure the inverter's answer confirms the write.
+  genChargeAmpere: {
+    label: 'Generator charge current',
+    ...int(0, modbus.MAX_AMPS, 'A'),
+    raw: true,
+    get: (c) => c.battery.genChargeAmpere,
+    set: (c, v) => (c.battery.genChargeAmpere = v),
+    send: (cl, sn, v) => cl.customControl(sn, modbus.writeFrame(v)),
+    check: (order) => modbus.checkWrite(order),
   },
   gridCharge: {
     label: 'Charge from the grid',
@@ -296,6 +310,7 @@ function merge(src) {
   const cs = src.configSystem || {};
   const ct = src.configTou || {};
   const live = src.live || {};
+  const raw = src.raw || {};
   const liveSlots = Array.isArray(live.timeUseSettingItems) && live.timeUseSettingItems.length ? live.timeUseSettingItems : null;
   return {
     battery: {
@@ -306,6 +321,7 @@ function merge(src) {
       maxDischargeCurrent: pick(live.maxDischargeCurrent, cb.maxDischargeCurrent),
       gridChargeAction: pick(live.gridChargeAction),
       gridChargeAmpere: pick(live.gridChargeAmpere),
+      genChargeAmpere: pick(raw.genChargeAmpere),
       genChargeAction: null,
     },
     system: {
@@ -333,9 +349,10 @@ function merge(src) {
 function rebuild(cfg) {
   const view = merge(cfg.sources || {});
   const liveAt = (cfg.sourceAt || {}).live || 0;
+  const rawAt = (cfg.sourceAt || {}).raw || 0;
   for (const [name, c] of Object.entries(cfg.confirmed || {})) {
     const f = FIELDS[name];
-    if (!f || (!f.keep && nowSec() - c.ts > CONFIRMED_TTL) || (f.live && liveAt > c.ts)) {
+    if (!f || (!f.keep && nowSec() - c.ts > CONFIRMED_TTL) || (f.live && liveAt > c.ts) || (f.raw && rawAt > c.ts)) {
       delete cfg.confirmed[name];
       continue;
     }
@@ -396,6 +413,59 @@ async function finishLiveRead(client, cfg, waitMs) {
   }
 }
 
+// ----- the Modbus read (generator charge settings) -----
+
+async function startRawRead(client, sn, cfg) {
+  delete cfg.rawWanted;
+  try {
+    const res = await client.customControl(sn, modbus.readFrame());
+    if (!given(res.orderId)) throw new Error('DeyeCloud returned no order id for the Modbus read');
+    cfg.rawPending = { orderId: res.orderId, at: nowSec() };
+  } catch (err) {
+    cfg.errors.raw = err.message;
+    delete cfg.rawPending;
+  }
+}
+
+/** Follows a Modbus read until the inverter has answered, like finishLiveRead. */
+async function finishRawRead(client, cfg, waitMs) {
+  const deadline = Date.now() + waitMs;
+  for (;;) {
+    const p = cfg.rawPending;
+    if (!p) return;
+    let order = null;
+    try {
+      order = await client.orderStatus(p.orderId);
+    } catch {
+      order = null;
+    }
+    const status = order ? Number(order.status) : null;
+    if (status === 400 || status === 500) {
+      cfg.errors.raw = orderError(order);
+      delete cfg.rawPending;
+      return;
+    }
+    if (status === 666) {
+      try {
+        cfg.sources.raw = modbus.parseRead(order);
+        cfg.sourceAt.raw = nowSec();
+        delete cfg.errors.raw;
+      } catch (err) {
+        cfg.errors.raw = err.message;
+      }
+      delete cfg.rawPending;
+      return;
+    }
+    if (nowSec() - p.at > GIVE_UP) {
+      cfg.errors.raw = 'The inverter did not answer the Modbus read within 15 minutes';
+      delete cfg.rawPending;
+      return;
+    }
+    if (Date.now() + 1500 > deadline) return;
+    await sleep(1500);
+  }
+}
+
 const CONFIG_CALLS = ['configBattery', 'configSystem', 'configTou'];
 
 /** Reads one inverter's settings from both sources and stores them as setting `device_config:<sn>`. */
@@ -418,6 +488,12 @@ async function readSettings(client, sn, { waitMs = 12000 } = {}) {
   } catch (err) {
     cfg.errors.live = err.message;
     delete cfg.livePending;
+  }
+  // One command at a time: the Modbus read waits until the live read has been answered.
+  if (cfg.livePending) cfg.rawWanted = true;
+  else {
+    await startRawRead(client, sn, cfg);
+    await finishRawRead(client, cfg, Math.min(waitMs, 8000));
   }
   cfg.at = nowSec();
   rebuild(cfg);
@@ -449,11 +525,13 @@ async function readAll(client) {
 async function finishPendingReads(client) {
   for (const d of await inverters()) {
     const cfg = await load(d.sn);
-    if (!cfg || !cfg.livePending) continue;
+    if (!cfg || !(cfg.livePending || cfg.rawPending || cfg.rawWanted)) continue;
     cfg.sources = cfg.sources || {};
     cfg.sourceAt = cfg.sourceAt || {};
     cfg.errors = cfg.errors || {};
     await finishLiveRead(client, cfg, 0);
+    if (!cfg.livePending && cfg.rawWanted) await startRawRead(client, d.sn, cfg);
+    await finishRawRead(client, cfg, 0);
     rebuild(cfg);
     await save(d.sn, cfg);
   }
@@ -545,6 +623,15 @@ async function checkCommand(client, cmd) {
   }
   const status = Number(order.status);
   if (status === 666) {
+    const f = FIELDS[cmd.field];
+    if (f && f.check) {
+      try {
+        f.check(order);
+      } catch (err) {
+        await finish(cmd, 'failed', err.message);
+        return 'failed';
+      }
+    }
     await finish(cmd, 'succeeded', null);
     await confirm(cmd);
     return 'succeeded';

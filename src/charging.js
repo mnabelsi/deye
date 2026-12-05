@@ -11,16 +11,16 @@
 // all six slots and their SOC is set to the rule's target; when no rule charges they are unticked and
 // each slot's SOC is put back. Slot times and powers are always left as they are.
 //
-// How fast: a rule that charges from the grid can say "at no more than 1500 W". The inverter takes
-// amps. Its manual (SUN-3.6/5/6/7/7.6/8/10K-SG05LP1-EU-AM2-P, Battery Setting) names three:
+// How fast: a rule can say "at no more than 1500 W". The inverter takes amps. Its manual
+// (SUN-3.6/5/6/7/7.6/8/10K-SG05LP1-EU-AM2-P, Battery Setting) names three:
 //   Max A Charge     "Max battery charge/discharge current": every source, solar included
 //   Grid Charge A    "The maximum charging current allowed when only use grid power to charge the battery"
 //   Gen Charge A     "The maximum charging current allowed when only use generator power to charge the battery"
-// DeyeCloud can write the first two. A limit on the grid sets Grid Charge A, worked out from the
-// battery's voltage, confirmed before the tick that starts the charging and put back afterwards.
-// Gen Charge A can only be set on the inverter, so a rule that charges from the generator has no
-// limit of its own. The rules never change Max A Charge: an earlier version did, for the generator,
-// and that held solar charging back too. What that version changed is still put back.
+// A limit sets the source's own current (Grid Charge A through DeyeCloud's command, Gen Charge A
+// by Modbus, see src/modbus.js), worked out from the battery's voltage. It is confirmed before the
+// tick that starts the charging, and put back to what it was once that source has stopped charging.
+// The rules never change Max A Charge: an earlier version did, for the generator, and that held
+// solar charging back too. What that version changed is still put back.
 //
 // What the slots were before the rules took over (the "baseline") is kept per inverter, so pausing
 // the rules, or deleting the last one that charges, puts the time of use back exactly as it was.
@@ -38,9 +38,12 @@ const SYSTEM_USER = { id: null, username: 'Rules' };
 const OPEN = "('pending', 'sent')";
 const ALL_DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
 // The inverter setting that limits how fast each source charges the battery.
-const AMPS = { grid: 'gridChargeAmpere', gen: 'maxChargeCurrent' };
-const AMP_LABEL = { gridChargeAmpere: 'the grid charge current', maxChargeCurrent: 'the battery’s max charge current' };
-const OURS = "('touSlots', 'gridChargeAmpere', 'maxChargeCurrent')";
+const AMPS = { grid: 'gridChargeAmpere', gen: 'genChargeAmpere' };
+const OLD_GEN = 'maxChargeCurrent'; // what an earlier version changed for the generator: only ever put back
+const AMP_LABEL = { gridChargeAmpere: 'the grid charge current', genChargeAmpere: 'the generator charge current', maxChargeCurrent: 'the battery’s max charge current' };
+const AMP_FIELDS = "('gridChargeAmpere', 'genChargeAmpere', 'maxChargeCurrent')";
+const OURS = "('touSlots', 'gridChargeAmpere', 'genChargeAmpere', 'maxChargeCurrent')";
+const MAX_AMPS = { gridChargeAmpere: 350, genChargeAmpere: 185 };
 const MIN_VOLTS = 20; // below this a battery voltage reading is not one
 const MIN_WATTS = 100;
 const MAX_WATTS = 30000;
@@ -62,8 +65,7 @@ function cleanCharge(a) {
   const n = Number(a.target);
   if (a.target === '' || a.target === null || a.target === undefined || !Number.isInteger(n) || n < 10 || n > 100) throw badRequest('Charge to: a whole number from 10 to 100');
   const out = { type: 'charge', source: a.source, target: n };
-  // A limit only for the grid: see "How fast" above.
-  if (a.source === 'grid' && given(a.power) && Number(a.power) !== 0) {
+  if (given(a.power) && Number(a.power) !== 0) {
     const w = Number(a.power);
     if (!Number.isInteger(w) || w < MIN_WATTS || w > MAX_WATTS) throw badRequest(`Charging power: a whole number of watts from ${MIN_WATTS} to ${MAX_WATTS}, or empty for no limit`);
     out.power = w;
@@ -75,8 +77,8 @@ function cleanCharge(a) {
  * The charge current that keeps charging under a power: rounded down, with a little room because
  * the battery's voltage rises while it charges.
  */
-function ampsFor(watts, volts) {
-  return Math.min(350, Math.max(1, Math.floor(watts / (volts * 1.05))));
+function ampsFor(watts, volts, max = 350) {
+  return Math.min(max, Math.max(1, Math.floor(watts / (volts * 1.05))));
 }
 
 // ---------- time-of-use slots ----------
@@ -116,7 +118,7 @@ function wantText(want, names) {
   const parts = [];
   const at = (w) => (w ? ` at no more than ${Number(w).toLocaleString('en-US')} W` : '');
   if (want.grid !== null) parts.push(`${names.grid} up to ${want.grid}%${at(want.gridWatts)}`);
-  if (want.gen !== null) parts.push(`${names.generator} up to ${want.gen}%`);
+  if (want.gen !== null) parts.push(`${names.generator} up to ${want.gen}%${at(want.genWatts)}`);
   return parts.length ? `Charge from ${parts.join(' and ')}` : `Don't charge from ${names.grid} or ${names.generator}`;
 }
 
@@ -202,7 +204,7 @@ async function applyTo(sn, managed, want, names, volts) {
       lines.push(`Couldn't set the charge current: ${err.message}`);
       return;
     }
-    const cmd = await db.one(`SELECT MAX(id) AS id FROM inverter_commands WHERE device_sn = ? AND field IN ('gridChargeAmpere', 'maxChargeCurrent') AND user_id IS NULL`, [sn]);
+    const cmd = await db.one(`SELECT MAX(id) AS id FROM inverter_commands WHERE device_sn = ? AND field IN ${AMP_FIELDS} AND user_id IS NULL`, [sn]);
     Object.assign(state, { ampCmdId: cmd.id, ampKey: key, ampSentAt: now });
     queued = true;
     lines.push(text);
@@ -211,8 +213,8 @@ async function applyTo(sn, managed, want, names, volts) {
 
   // ----- how fast: the limit is in place before charging from that source is switched on -----
   state.amps = state.amps || {}; // setting → { was, watts, amps, sent }: what the rules changed, and what it was
-  /** The limit in force for a source. Only the grid has one; the generator's is set on the inverter. */
-  const limitOf = (k) => (k === 'grid' && managed && want.grid !== null ? want.gridWatts || null : null);
+  /** The limit in force for a source: only while a rule charges from it. */
+  const limitOf = (k) => (k && managed && want[k] !== null ? want[`${k}Watts`] || null : null);
   const eff = { ...want }; // what the slots get this time: a source still waiting for its limit is left out
   const limit = {};
   const limitText = [];
@@ -227,14 +229,14 @@ async function applyTo(sn, managed, want, names, volts) {
         lines.push(`Not charging from ${srcName(k)} yet: there is no battery voltage reading to work out the current for ${watts} W`);
         continue;
       }
-      amps = ampsFor(watts, volts);
+      amps = ampsFor(watts, volts, MAX_AMPS[field]);
     }
     const has = ampsNow(field);
     // A current is only changed when what it is now is known: otherwise it could never be put back.
     if (has === null && !(held && given(held.was))) {
       delete state.amps[field];
       eff[k] = null;
-      lines.push(`Not charging from ${srcName(k)} yet: the inverter hasn’t reported ${AMP_LABEL[field]}, so a limit of ${Number(watts).toLocaleString('en-US')} W could not be undone afterwards. Read the settings again on the Inverter page, or take the limit off the rule.`);
+      lines.push(`Not charging from ${srcName(k)} yet: ${AMP_LABEL[field]} hasn’t been read, so the limit couldn’t be undone. Press “Read From the Inverter” on the Inverter page.`);
       continue;
     }
     const entry = { was: held ? held.was : has, watts, amps, sent: held && held.amps === amps ? held.sent : null };
@@ -296,18 +298,15 @@ async function applyTo(sn, managed, want, names, volts) {
   // ----- putting a charge current back, once charging from that source has stopped -----
   if (inPlace && !queued) {
     const back = {};
-    for (const [k, field] of Object.entries(AMPS)) {
+    for (const [k, field] of [...Object.entries(AMPS), [null, OLD_GEN]]) {
       const held = state.amps[field];
+      // A current goes back as soon as no rule charges from its source with a limit.
       if (!held || limitOf(k)) continue;
-      // The grid charge current only counts while the grid charges, so it stays while a rule may
-      // charge from the grid again. The battery's max charge current (changed by an earlier version)
-      // holds solar back, so it goes back at once.
-      if (k === 'grid' && managed && want.grid === null) continue;
       if (!given(held.was)) {
         // Set by an earlier version without a reading of what it was: say so instead of dropping it quietly.
         delete state.amps[field];
         state.left = true; // kept, so the last line of the log stays true
-        await log('error', `${AMP_LABEL[field].replace(/^t/, 'T')} was set to ${held.amps} A for a rule, and what it was before is not known, so it stays at ${given(ampsNow(field)) ? ampsNow(field) : held.amps} A. Set it on the Inverter page.`, { sn });
+        await log('error', `${AMP_LABEL[field].replace(/^t/, 'T')} was set to ${held.amps} A for a rule, and what it was before is not known, so it stays at ${given(ampsNow(field)) ? ampsNow(field) : held.amps} A. Set it in the Deye app.`, { sn });
       } else if (ampsNow(field) === held.was) delete state.amps[field];
       else back[field] = held.was;
     }
@@ -350,8 +349,8 @@ async function hasBaseline() {
 
 /**
  * Brings every inverter to what the rules want. `want` maps a station id to { grid, gen } (the
- * level to charge to from each, or null) with an optional gridWatts (from the grid, no faster
- * than that); `managed` holds the stations that have a rule that
+ * level to charge to from each, or null) with an optional gridWatts and genWatts (from that
+ * source, no faster than that); `managed` holds the stations that have a rule that
  * charges, whether it applies now or not. A station that is no longer managed gets its time of use
  * back as it was. Returns whether a change was sent.
  */
@@ -404,6 +403,9 @@ function setupChecks(cfg, rules, names) {
   if (rules.some((r) => r.source === 'generator')) {
     const g = onOff(bat.genChargeAction);
     checks.push({ key: 'genCharge', ok: g, text: g === null ? `Charge from the generator (${names.generator}): DeyeCloud can’t read this switch. “Prepare the inverter” turns it on.` : g ? `Charging from the generator (${names.generator}) is allowed` : `Charging from the generator (${names.generator}) is switched off in the battery settings` });
+    if (rules.some((r) => r.source === 'generator' && r.power) && !given(bat.genChargeAmpere)) {
+      checks.push({ key: 'genAmps', ok: false, text: `${names.generator}’s charge current hasn’t been read yet, so the power limit can’t be applied. Press “Read From the Inverter” on the Inverter page.` });
+    }
   }
   const bad = (k) => checks.some((x) => x.key === k && x.ok !== true);
   const fix = {};
@@ -455,8 +457,9 @@ async function status(charges) {
       slotsRead: Boolean(currentSlots(cfg)),
       batteryVolts: batteryVolts(st, f),
       soc: batterySoc(st, f),
-      amps: { gridChargeAmpere: cfg && cfg.battery && given(cfg.battery.gridChargeAmpere) ? Number(cfg.battery.gridChargeAmpere) : null, maxChargeCurrent: cfg && cfg.battery && given(cfg.battery.maxChargeCurrent) ? Number(cfg.battery.maxChargeCurrent) : null },
+      amps: Object.fromEntries(['gridChargeAmpere', 'genChargeAmpere', 'maxChargeCurrent'].map((k) => [k, cfg && cfg.battery && given(cfg.battery[k]) ? Number(cfg.battery[k]) : null])),
       managed: Boolean(state.baseline),
+      held: Object.keys(state.amps || {}), // the charge currents a rule is setting right now
       note: state.note || null,
       noteTs: state.noteTs || null,
       pending: open.map((c) => ({ field: c.field, label: (inverter.FIELDS[c.field] || {}).label || c.field, status: c.status, user: c.username })),
