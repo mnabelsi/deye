@@ -513,6 +513,15 @@ The defining component: hours across, days down, one lane per source.
 ### Home board editing
 In edit mode each card gains a tool strip across its top (a Control Fill capsule): a drag grip at the left, a Size menu (hidden on phones) and a red remove control at the right; the card shows the Edit ring and its content stops responding. Widgets move by dragging the grip or with the arrow keys. Add Widget opens a sheet listing each widget's name and one-sentence description with a round green plus; widgets already on Home are dimmed with a tick.
 
+### Rule rows and the rule editor
+- **Rule row:** a grouped list row in a flush card. The rule's name (15px/600) over its sentence (13px, Secondary Grey, wrapping) opens the rule; at the right a word says what it is doing now ("Active now" or "Charging" in Ink at 600; "Waiting", "Off" and "Paused" as quiet values; "Problem" in Failure Red, with the reason as a third line), then the rule's switch. Below 560px the word moves under the sentence so the switch keeps its place. A rule that is off sets its name in Secondary Grey.
+- **Sentence:** every rule is said the same way everywhere it appears: "When Kadisha is on for 2 min: turn Water heater on (off again when it ends)". The wording lives in one module (`public/js/rule-text.js`).
+- **Editor:** it takes the page, with the rule's name as the page title and a Link Blue "Rules" back link above the cards. Cards read top to bottom: Name, **When**, **Then**, **When It Ends** (only for rules that end), then Delete at the left and Cancel and the one primary Save at the right, and last what the rule did.
+- **Editor rows:** each condition and each thing the rule does is one Inset Grey row (14px radius, 10px 12px) that reads as a sentence with its fields in place ("Charge the battery from [Kadisha] up to [70] %"). Fields inside a row are Card White (`--surface-3` in dark). A row has a plain "x" remove button at its right; its explanation, options and preview sit under the sentence on the full width.
+- **Live answers:** under each condition a pill says what it sees now ("True now: ..." in Confirmed Green, "Not true now: ..." neutral, "Can't tell now: ..." in Caution Amber). Under a message, "It will say" and the message in a WhatsApp-green bubble (the one place a foreign brand colour is used, because it shows that app's message).
+- **Adding:** a row of default capsule buttons with a plus ("Switch a Device", "Charge the Battery", "Send a Message", "Mark It in the History"); a button is left out when the rule's When doesn't allow it. "Run Now" sits in the head of the card whose actions it runs.
+- **Ideas:** new rules can start from a grid of Control Fill tiles (14px radius), each a bold title and one grey sentence.
+
 ## Do's and Don'ts
 
 ### Do:

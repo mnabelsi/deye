@@ -7,8 +7,8 @@ import { describeEvent } from './home.js';
 
 const PERIODS = [['1', 'Today'], ['7', '7 days'], ['30', '30 days']];
 const FILTERS = [['all', 'Everything'], ['power', 'Power'], ['rules', 'Rules'], ['devices', 'Devices'], ['messages', 'Messages']];
-const RUN_STATUS = { ok: 'ran', partial: 'ran, partly', failed: 'failed', nothing: 'had nothing to do' };
-const RUN_BRANCH = { else: 'otherwise actions', enforce: 'put back', test: 'run by hand' };
+const RUN_PHASE = { start: 'ran', end: 'ended', enforce: 'put its devices back', test: 'was run by hand' };
+const RUN_TROUBLE = { partial: ', but part of it failed', failed: ', but it failed' };
 const MSG_STATUS = { sent: 'Message sent', partial: 'Message partly sent', failed: 'Message not sent', pending: 'Message sending', held: 'Message held for quiet hours', skipped: 'Message not sent' };
 
 // A rule run stores why it ran as lines marked with a tick, a cross or a question mark. Here they
@@ -55,10 +55,9 @@ export async function mount(root, ctx) {
     try {
       stationId = localStorage.getItem('deye-station');
     } catch {}
-    const [power, autos, charging, actions, notes] = await Promise.all([
+    const [power, rules, actions, notes] = await Promise.all([
       settled(api.get('/api/event-log', { station: stationId, from, to: now })),
-      settled(api.get('/api/automations', { runs: 500 })),
-      settled(api.get('/api/charging')),
+      settled(api.get('/api/rules', { runs: 500 })),
       settled(api.get('/api/ewelink/actions', { limit: 500 })),
       ctx.user.isAdmin ? settled(api.get('/api/notifications', { log: 500 })) : null,
     ]);
@@ -70,13 +69,13 @@ export async function mount(root, ctx) {
         items.push({ ts: e.ts, group: 'power', dot: t.dot, text: t.text, detail: e.approx ? 'Time is approximate: readings were missing around it.' : '' });
       }
     }
-    for (const r of (autos && autos.runs) || []) {
+    const canEdit = Boolean(rules && rules.canEdit);
+    for (const r of (rules && rules.runs) || []) {
       const bad = r.status === 'failed';
-      const how = RUN_BRANCH[r.branch] ? ` (${RUN_BRANCH[r.branch]})` : '';
-      items.push({ ts: r.ts, group: 'rules', dot: bad ? 'bad' : '', text: `Rule “${r.name}” ${RUN_STATUS[r.status] || r.status}${how}`, detail: [reasonText(r.reason), r.message].filter(Boolean).join(' · '), href: '#/automations' });
+      items.push({ ts: r.ts, group: 'rules', dot: bad ? 'bad' : '', text: `Rule “${r.name}” ${RUN_PHASE[r.phase] || 'ran'}${RUN_TROUBLE[r.status] || ''}`, detail: [reasonText(r.reason), String(r.message || '').split(/\n/).join(' · ')].filter(Boolean).join(' · '), href: canEdit ? `#/rules?edit=${r.ruleId}` : '#/rules' });
     }
-    for (const l of (charging && charging.log) || []) {
-      items.push({ ts: l.ts, group: 'rules', dot: l.kind === 'error' ? 'bad' : '', text: l.kind === 'error' ? 'Battery charging had a problem' : 'Battery charging', detail: l.message, href: '#/charging' });
+    for (const l of (rules && rules.chargingLog) || []) {
+      items.push({ ts: l.ts, group: 'rules', dot: l.kind === 'error' ? 'bad' : '', text: l.kind === 'error' ? 'Battery charging had a problem' : 'Battery charging', detail: l.message, href: '#/rules' });
     }
     for (const a of (actions && actions.actions) || []) {
       const who = a.automation ? `by the rule “${a.automation}”` : a.user ? `by ${a.user}` : a.source ? `from ${a.source}` : '';
@@ -85,7 +84,7 @@ export async function mount(root, ctx) {
     for (const n of (notes && notes.log) || []) {
       const bad = n.status === 'failed';
       const to = n.to && n.to.length ? ` to ${n.to.join(', ')}` : '';
-      items.push({ ts: n.sentTs || n.ts, group: 'messages', dot: bad ? 'bad' : '', text: `${MSG_STATUS[n.status] || 'Message'}${to}`, detail: [n.ruleName, String(n.text || '').split('\n')[0], bad ? n.message : ''].filter(Boolean).join(' · '), href: '#/notifications' });
+      items.push({ ts: n.sentTs || n.ts, group: 'messages', dot: bad ? 'bad' : '', text: `${MSG_STATUS[n.status] || 'Message'}${to}`, detail: [n.ruleName, String(n.text || '').split('\n')[0], bad ? n.message : ''].filter(Boolean).join(' · '), href: n.ruleId && canEdit ? `#/rules?edit=${n.ruleId}` : '#/settings?section=whatsapp' });
     }
     st.items = items.filter((x) => x.ts >= from).sort((a, b) => b.ts - a.ts);
     st.loading = false;

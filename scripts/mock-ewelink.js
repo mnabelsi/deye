@@ -2,7 +2,7 @@
 'use strict';
 
 /**
- * Mock eWeLink (CoolKit Open API v2) server for trying Smart devices and Automations without real
+ * Mock eWeLink (CoolKit Open API v2) server for trying Smart devices and Rules without real
  * devices. Serves the OAuth sign-in page, the device API, the dispatch service and the live
  * WebSocket, with a handful of simulated devices (a water heater with power metering, multi-channel
  * light switches, a lamp, sensors, an offline and a shared device).

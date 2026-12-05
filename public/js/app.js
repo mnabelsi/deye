@@ -10,9 +10,7 @@ import * as eventsView from './views/events.js';
 import * as devices from './views/devices.js';
 import * as inverterView from './views/inverter.js';
 import * as smartView from './views/smart.js';
-import * as automationsView from './views/automations.js';
-import * as chargingView from './views/charging.js';
-import * as notificationsView from './views/notifications.js';
+import * as rulesView from './views/rules.js';
 import * as activityView from './views/activity.js';
 import * as settingsView from './views/settings.js';
 
@@ -21,7 +19,7 @@ import * as settingsView from './views/settings.js';
 const AREAS = [
   { key: 'home', title: 'Home', icon: 'home', route: 'home' },
   { key: 'explore', title: 'Explore', icon: 'chart', route: 'charts' },
-  { key: 'rules', title: 'Rules', icon: 'bolt', route: 'automations' },
+  { key: 'rules', title: 'Rules', icon: 'bolt', route: 'rules' },
   { key: 'devices', title: 'Devices', icon: 'toggle', route: 'smart' },
   { key: 'activity', title: 'Activity', icon: 'clock', route: 'activity' },
 ];
@@ -33,15 +31,14 @@ const ROUTES = {
   events: { view: eventsView, area: 'explore', tab: 'Patterns' },
   insights: { view: insights, area: 'explore', tab: 'Battery sizing' },
   devices: { view: devices, area: 'explore', tab: 'Readings' },
-  automations: { view: automationsView, area: 'rules', tab: 'Automations' },
-  charging: { view: chargingView, area: 'rules', tab: 'Battery charging' },
-  notifications: { view: notificationsView, area: 'rules', tab: 'Notifications' },
+  rules: { view: rulesView, area: 'rules' },
   smart: { view: smartView, area: 'devices', tab: 'Smart devices' },
   inverter: { view: inverterView, area: 'devices', tab: 'Inverter' },
   activity: { view: activityView, area: 'activity' },
   settings: { view: settingsView, area: 'settings', title: 'Settings' },
 };
-const ALIASES = { overview: 'home' };
+// Old addresses: the three pages that became Rules.
+const ALIASES = { overview: 'home', automations: 'rules', charging: 'rules', notifications: 'rules' };
 const areaOf = (key) => AREAS.find((a) => a.key === key);
 
 const state = {

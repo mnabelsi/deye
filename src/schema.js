@@ -162,7 +162,8 @@ module.exports = [
     PRIMARY KEY (deviceid)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 
-  // Every command sent to a smart device: by a person, an automation or a test, and how it went.
+  // Every command sent to a smart device: by a person or a rule (automation_id is the rule's id),
+  // and how it went.
   `CREATE TABLE IF NOT EXISTS ewelink_actions (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     deviceid VARCHAR(64) NOT NULL,
@@ -180,8 +181,43 @@ module.exports = [
     KEY idx_ewelink_actions_ts (created_ts)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 
-  // Automations: "when these conditions hold, do these actions" (and optionally something else
-  // when they stop holding). rule is JSON; the other columns are the engine's memory between runs.
+  // Rules: "when this happens, do that" (src/rules.js). rule is JSON { stationId, when, then, end,
+  // enforce }; state (JSON) and the other columns are the engine's memory between runs.
+  `CREATE TABLE IF NOT EXISTS rules (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    name VARCHAR(191) NOT NULL,
+    enabled TINYINT(1) NOT NULL DEFAULT 1,
+    rule MEDIUMTEXT NOT NULL,
+    state MEDIUMTEXT NULL,
+    sort_index INT NOT NULL DEFAULT 0,
+    active TINYINT(1) NULL,
+    active_since INT UNSIGNED NULL,
+    checked_ts INT UNSIGNED NULL,
+    ran_ts INT UNSIGNED NULL,
+    last_note VARCHAR(512) NULL,
+    created_by VARCHAR(64) NULL,
+    created_ts INT UNSIGNED NOT NULL,
+    updated_ts INT UNSIGNED NOT NULL,
+    PRIMARY KEY (id)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+
+  // What each rule did and why. phase: start | end | enforce (put devices back) | test (run by hand).
+  `CREATE TABLE IF NOT EXISTS rule_runs (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    rule_id INT UNSIGNED NOT NULL,
+    ts INT UNSIGNED NOT NULL,
+    phase VARCHAR(8) NOT NULL,
+    status VARCHAR(12) NOT NULL,
+    reason TEXT NULL,
+    message TEXT NULL,
+    PRIMARY KEY (id),
+    KEY idx_rule_runs (rule_id, ts),
+    KEY idx_rule_runs_ts (ts)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+
+  // The five tables below held automations, charging rules, custom events and notifications before
+  // they became rules. They are no longer written; they stay so that an installation coming from
+  // an earlier version can have them carried over (rules.migrateLegacy).
   `CREATE TABLE IF NOT EXISTS automations (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     name VARCHAR(191) NOT NULL,
@@ -200,7 +236,6 @@ module.exports = [
     PRIMARY KEY (id)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 
-  // What each automation did and why (the conditions' values when it ran).
   `CREATE TABLE IF NOT EXISTS automation_runs (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     automation_id INT UNSIGNED NOT NULL,
@@ -214,9 +249,6 @@ module.exports = [
     KEY idx_automation_runs_ts (ts)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 
-  // Battery charging rules: "when the grid (or generator) is on [between these times] [and the battery
-  // is below X %], charge the battery to Y %". rule is JSON; active/active_since/last_note are the
-  // engine's memory between runs. The engine turns them into the inverter's time-of-use slots.
   `CREATE TABLE IF NOT EXISTS charging_rules (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     enabled TINYINT(1) NOT NULL DEFAULT 1,
@@ -232,7 +264,7 @@ module.exports = [
     PRIMARY KEY (id)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 
-  // What the charging rules did: rules starting and stopping, and the inverter changes they made.
+  // What charging the battery did to the inverter: its time of use set, put back, or refused.
   `CREATE TABLE IF NOT EXISTS charging_log (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     ts INT UNSIGNED NOT NULL,
@@ -244,8 +276,6 @@ module.exports = [
     KEY idx_charging_log_ts (ts)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 
-  // Custom events for the Events page: a named condition on the inverter's readings. When it
-  // started and stopped holding is worked out from the stored history, so nothing else is stored.
   `CREATE TABLE IF NOT EXISTS event_rules (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     name VARCHAR(191) NOT NULL,
@@ -256,8 +286,6 @@ module.exports = [
     PRIMARY KEY (id)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 
-  // WhatsApp notifications (sent through a WAHA server): what to tell whom. rule is JSON; state is
-  // the engine's memory between runs (what it last saw, so it notices changes).
   `CREATE TABLE IF NOT EXISTS notification_rules (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     name VARCHAR(191) NOT NULL,
@@ -274,7 +302,7 @@ module.exports = [
     PRIMARY KEY (id)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 
-  // Every notification and how it went. status: pending (to send, or to retry while WAHA can't be
+  // Every WhatsApp message a rule sent and how it went. status: pending (to send, or to retry while WAHA can't be
   // reached) → sent | partial | failed; held (quiet hours, sent together when they end); skipped.
   // recipients is JSON [{ name, chatId }].
   `CREATE TABLE IF NOT EXISTS notification_log (

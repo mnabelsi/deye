@@ -1,33 +1,30 @@
 'use strict';
 
-// Battery charging rules: "when Kadisha (the grid) is on between 14:00 and 18:00, charge the battery
-// to 70 %", or "when Eshtirak (the generator) is on and the battery is below 20 %, charge it to 40 %".
+// Charging the battery from the grid or the generator, as a rule's action: "charge the battery from
+// Kadisha to 70 %". The rules engine (src/rules.js) says which sources should charge and up to what
+// level; this module tells the inverter.
 //
 // How the inverter is told: with time of use on, each of a Deye inverter's six time-of-use slots has
 // a "Grid charge" and a "Gen charge" tick and a battery level (SOC). With a tick on, the inverter
 // charges the battery from that source up to the slot's SOC; with it off, that source does not charge
-// the battery (solar still does). So the engine doesn't touch charge currents: while a rule applies
-// it ticks "Grid charge" or "Gen charge" in all six slots and sets their SOC to the rule's target;
-// when no rule applies it unticks them and puts each slot's SOC back to what it was. Slot times and
-// powers are always left as they are.
+// the battery (solar still does). So charge currents are never touched: while a rule charges, "Grid
+// charge" or "Gen charge" is ticked in all six slots and their SOC is set to the rule's target; when
+// no rule charges they are unticked and each slot's SOC is put back. Slot times and powers are
+// always left as they are.
 //
-// What the slots were before the rules took over (the "baseline") is kept per inverter, so turning
-// the charging rules off, or deleting the last one, puts the time of use back exactly as it was.
+// What the slots were before the rules took over (the "baseline") is kept per inverter, so pausing
+// the rules, or deleting the last one that charges, puts the time of use back exactly as it was.
 // A change made on the Inverter page while the rules are in charge becomes the new baseline.
-//
-// Runs every minute with the automations. While the inverter's data is stale, or the grid's state
-// can't be told, rules keep their last state instead of acting on old values.
 
 const db = require('./db');
 const settings = require('./settings');
 const inverter = require('./inverter');
-const automations = require('./automations');
+const conditions = require('./conditions');
 const { DeyeClient } = require('./deye/client');
 
-const LOCK = 'deye_monitor_charging';
 const RETRY_AFTER = 5 * 60; // s before a change the inverter refused is sent again
 const REASSERT_AFTER = 30 * 60; // s before a confirmed change that the settings don't show yet is sent again
-const SYSTEM_USER = { id: null, username: 'Charging rules' };
+const SYSTEM_USER = { id: null, username: 'Rules' };
 const OPEN = "('pending', 'sent')";
 const ALL_DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
 
@@ -39,92 +36,14 @@ function badRequest(message) {
   return err;
 }
 
-// ---------- rules ----------
+// ---------- the action ----------
 
-function wholeNumber(v, label, min, max) {
-  const n = Number(v);
-  if (v === '' || v === null || v === undefined || !Number.isInteger(n) || n < min || n > max) {
-    throw badRequest(`${label}: a whole number from ${min} to ${max}`);
-  }
-  return n;
-}
-
-/** Validates a rule from the page and returns its stored form. */
-function cleanRule(input) {
-  const r = input || {};
-  if (!['grid', 'generator'].includes(r.source)) throw badRequest('Choose the grid or the generator');
-  let from = null;
-  let to = null;
-  if (r.from || r.to) {
-    const a = automations.minutesOf(r.from);
-    const b = automations.minutesOf(r.to);
-    if (a === null || b === null) throw badRequest('Times must be HH:MM');
-    if (a === b) throw badRequest('The time window starts and ends at the same time');
-    from = String(r.from).padStart(5, '0');
-    to = String(r.to).padStart(5, '0');
-  }
-  const target = wholeNumber(r.target, 'Charge to', 10, 100);
-  const below = r.below === '' || r.below === null || r.below === undefined ? null : wholeNumber(r.below, 'Battery below', 1, 99);
-  if (below !== null && below >= target) throw badRequest('“Battery below” must be lower than the level to charge to');
-  return {
-    enabled: r.enabled === undefined ? true : Boolean(r.enabled),
-    rule: { stationId: r.stationId ? String(r.stationId) : null, source: r.source, from, to, below, target },
-  };
-}
-
-function parseRule(row) {
-  try {
-    return JSON.parse(row.rule);
-  } catch {
-    return null;
-  }
-}
-
-const sourceName = (rule, names) => (rule.source === 'grid' ? names.grid : names.generator);
-
-/** "When Kadisha is on between 14:00 and 18:00, charge the battery to 70 %". */
-function describe(rule, names) {
-  let when = `${sourceName(rule, names)} is on`;
-  if (rule.from) when += ` between ${rule.from} and ${rule.to}`;
-  if (rule.below !== null) when += ` and the battery is below ${rule.below}%`;
-  return `When ${when}, charge the battery to ${rule.target}%`;
-}
-
-function stationFor(rule, snap) {
-  if (rule.stationId && snap.stations.has(rule.stationId)) return snap.stations.get(rule.stationId);
-  return snap.stations.values().next().value || null;
-}
-
-/**
- * Whether a rule applies now: { active: true|false|null (can't tell), text }. A rule with
- * "below X %" starts when the battery drops below X and keeps charging until it reaches the target,
- * so `was` (whether it applied at the last check) matters.
- */
-function judge(rule, snap, was) {
-  const st = stationFor(rule, snap);
-  if (!st) return { active: null, text: 'No inverter data yet' };
-  const conditions = [{ type: 'source', source: rule.source, state: 'on' }];
-  if (rule.from) conditions.push({ type: 'time', from: rule.from, to: rule.to, days: [1, 2, 3, 4, 5, 6, 7] });
-  const ev = automations.evaluateRule({ stationId: st.id, match: 'all', conditions }, snap);
-  const soc = st.stale ? null : st.values.soc;
-  const socText = soc === null ? '' : ` · battery ${Math.round(soc)}%`;
-  const name = sourceName(rule, st.names);
-  if (ev.ok === false) {
-    const off = ev.results[0].ok === false;
-    return { active: false, station: st, text: off ? `${name} is off${socText}` : `Outside ${rule.from}–${rule.to}${socText}` };
-  }
-  if (ev.ok === null) return { active: null, station: st, text: ev.results.filter((x) => x.ok === null).map((x) => x.text).join('; ') };
-  if (rule.below === null) {
-    if (soc !== null && soc >= rule.target) return { active: true, station: st, text: `${name} is on; battery at ${Math.round(soc)}%, kept at ${rule.target}%` };
-    return { active: true, station: st, text: `${name} is on; charging to ${rule.target}%${socText}` };
-  }
-  if (soc === null) return { active: null, station: st, text: 'No battery level reading' };
-  if (was) {
-    if (soc >= rule.target) return { active: false, station: st, text: `Reached ${rule.target}%; starts again when the battery is below ${rule.below}%` };
-    return { active: true, station: st, text: `${name} is on; charging to ${rule.target}%${socText}` };
-  }
-  if (soc < rule.below) return { active: true, station: st, text: `${name} is on and the battery is at ${Math.round(soc)}%; charging to ${rule.target}%` };
-  return { active: false, station: st, text: `${name} is on; battery ${Math.round(soc)}% is not below ${rule.below}%` };
+/** Validates a "charge the battery" action and returns its stored form. */
+function cleanCharge(a) {
+  if (!a || !['grid', 'generator'].includes(a.source)) throw badRequest('Choose the grid or the generator to charge from');
+  const n = Number(a.target);
+  if (a.target === '' || a.target === null || a.target === undefined || !Number.isInteger(n) || n < 10 || n > 100) throw badRequest('Charge to: a whole number from 10 to 100');
+  return { type: 'charge', source: a.source, target: n };
 }
 
 // ---------- time-of-use slots ----------
@@ -210,18 +129,18 @@ async function applyTo(sn, managed, want, names) {
     try {
       state.baseline = currentSlots({ tou: { timeUseSettingItems: JSON.parse(manual.new_value) } }) || state.baseline;
       state.baselineCmdId = manual.id;
-      await log('baseline', `Time of use changed by ${manual.username || 'someone'} on the Inverter page; the charging rules now start from it`, { sn });
+      await log('baseline', `Time of use changed by ${manual.username || 'someone'} on the Inverter page; the rules now start from it`, { sn });
     } catch {
       // keep the old baseline
     }
   }
-  if (state.baseline.some((s) => s.voltage !== undefined)) return note('The battery is set up by voltage, not SOC, so charging rules can’t set a level');
+  if (state.baseline.some((s) => s.voltage !== undefined)) return note('The battery is set up by voltage, not SOC, so rules can’t set a level to charge to');
 
   const desired = managed ? slotsFor(state.baseline, want) : state.baseline;
   if (sameSlots(cur, desired)) {
     if (!managed) {
       await saveState(sn, null);
-      await log('restore', 'Charging rules are off: time of use is back as it was', { sn });
+      await log('restore', 'No rule charges the battery now: time of use is back as it was', { sn });
       return false;
     }
     state.sent = desired;
@@ -256,7 +175,7 @@ async function applyTo(sn, managed, want, names) {
   const target = Math.max(want.grid || 0, want.gen || 0);
   const detail = managed
     ? `${wantText(want, names)}: ${names.grid} charging ${want.grid !== null ? 'on' : 'off'}, ${names.generator} charging ${want.gen !== null ? 'on' : 'off'}, battery level ${target ? `${target}%` : `back to ${[...new Set(state.baseline.map((s) => s.soc))].join('/')}%`} in all six slots`
-    : 'Putting the time of use back as it was before the charging rules';
+    : 'Putting the time of use back as it was before the rules';
   await log('inverter', detail, { sn });
   await saveState(sn, { ...state, note: managed ? `${wantText(want, names)}: sending to the inverter` : 'Putting the time of use back', noteTs: now });
   return true;
@@ -270,43 +189,28 @@ async function sendQueued() {
   await inverter.processCommands(new DeyeClient(cfg), 20000).catch((err) => console.error('[charging] sending changes failed:', err.message));
 }
 
-async function run() {
-  const on = (await settings.get('charging_enabled')) !== '0';
-  const rows = await db.query('SELECT * FROM charging_rules ORDER BY sort_index, id');
-  const invs = await inverter.inverters();
-  const states = await Promise.all(invs.map((d) => loadState(d.sn)));
-  if (!rows.some((r) => r.enabled) && !states.some((s) => s.baseline)) return { status: 'idle' };
-
-  const snap = await automations.snapshot();
-  const now = snap.now;
-  const want = new Map(); // station id → { grid, gen }
-  const managed = new Set(); // station ids with a rule on
-  for (const row of rows) {
-    const rule = parseRule(row);
-    if (!rule || !row.enabled || !on) continue;
-    const was = row.active === null ? null : Boolean(row.active);
-    const j = judge(rule, snap, was);
-    const st = j.station || stationFor(rule, snap);
-    if (st) managed.add(st.id);
-    const active = j.active === null ? Boolean(was) : j.active;
-    const fields = { checked_ts: now, last_note: (j.active === null ? `Waiting: ${j.text}` : j.text).slice(0, 500) };
-    if (j.active !== null && was !== active) {
-      Object.assign(fields, { active: active ? 1 : 0, active_since: now });
-      if (was !== null || active) {
-        await log(active ? 'start' : 'stop', `${active ? 'Started' : 'Stopped'}: ${describe(rule, st ? st.names : { grid: 'Grid', generator: 'Generator' })} — ${j.text}`, { ruleId: row.id });
-      }
+/** Whether any inverter's time of use is held by the rules right now. */
+async function hasBaseline() {
+  const all = await settings.loadAll(true);
+  return Object.keys(all).some((k) => {
+    if (!k.startsWith('charging_state:') || !all[k]) return false;
+    try {
+      return Boolean(JSON.parse(all[k]).baseline);
+    } catch {
+      return false;
     }
-    await db.query(`UPDATE charging_rules SET ${Object.keys(fields).map((k) => `${k} = ?`).join(', ')} WHERE id = ?`, [...Object.values(fields), row.id]);
-    if (st && active) {
-      const w = want.get(st.id) || { grid: null, gen: null };
-      const k = rule.source === 'grid' ? 'grid' : 'gen';
-      w[k] = Math.max(w[k] || 0, rule.target);
-      want.set(st.id, w);
-    }
-  }
+  });
+}
 
+/**
+ * Brings every inverter to what the rules want. `want` maps a station id to { grid, gen } (the
+ * level to charge to from each, or null); `managed` holds the stations that have a rule that
+ * charges, whether it applies now or not. A station that is no longer managed gets its time of use
+ * back as it was. Returns whether a change was sent.
+ */
+async function apply(want, managed, snap) {
   let queued = false;
-  for (const d of invs) {
+  for (const d of await inverter.inverters()) {
     const sid = String(d.station_id);
     const st = snap.stations.get(sid);
     const isManaged = managed.has(sid);
@@ -319,19 +223,12 @@ async function run() {
     }
   }
   if (queued) await sendQueued();
-
   const last = Number(await settings.get('charging_cleanup_ts')) || 0;
-  if (now - last > 86400) {
-    await db.query('DELETE FROM charging_log WHERE ts < ?', [now - 180 * 86400]);
-    await settings.set({ charging_cleanup_ts: now });
+  if (snap.now - last > 86400) {
+    await db.query('DELETE FROM charging_log WHERE ts < ?', [snap.now - 180 * 86400]);
+    await settings.set({ charging_cleanup_ts: snap.now });
   }
-  return { status: 'ok', rules: rows.length, queued };
-}
-
-/** Called every minute by the scheduler and by the cron URL. */
-async function tick() {
-  const res = await db.withLock(LOCK, run);
-  return res.locked ? res.result : { status: 'busy' };
+  return queued;
 }
 
 // ---------- for the page ----------
@@ -355,7 +252,7 @@ function setupChecks(cfg, rules, names) {
     const g = onOff(bat.gridChargeAction);
     checks.push({ key: 'gridCharge', ok: g, text: g === null ? `Charge from the grid (${names.grid}): not read yet` : g ? `Charging from the grid (${names.grid}) is allowed` : `Charging from the grid (${names.grid}) is switched off in the battery settings` });
     const amps = bat.gridChargeAmpere === null || bat.gridChargeAmpere === undefined ? null : Number(bat.gridChargeAmpere);
-    if (amps !== null && amps < 10) checks.push({ key: 'gridAmps', ok: false, text: `Grid charge current is only ${amps} A, so ${names.grid} charges the battery very slowly. Raise it on the Inverter page; the rules switch charging on and off themselves now.` });
+    if (amps !== null && amps < 10) checks.push({ key: 'gridAmps', ok: false, text: `Grid charge current is only ${amps} A, so ${names.grid} charges the battery very slowly. Raise it on the Inverter page; the rules switch charging on and off themselves.` });
   }
   if (rules.some((r) => r.source === 'generator')) {
     const g = onOff(bat.genChargeAction);
@@ -369,37 +266,24 @@ function setupChecks(cfg, rules, names) {
   return { checks, fix: Object.keys(fix).length ? fix : null };
 }
 
-function toApi(row, names) {
-  const rule = parseRule(row);
-  return {
-    id: row.id,
-    enabled: Boolean(row.enabled),
-    rule,
-    text: rule ? describe(rule, names) : '',
-    active: row.active === null ? null : Boolean(row.active),
-    activeSince: row.active_since,
-    checkedTs: row.checked_ts,
-    note: row.last_note,
-    createdBy: row.created_by,
-  };
-}
-
-/** Everything the Battery charging page shows. */
-async function overview() {
+/**
+ * Each inverter as the Rules page shows it: what its time of use says now, what the rules last did
+ * to it, and whether it is set up for them. `charges` are the charge actions of the rules that are
+ * on: [{ source, stationId }].
+ */
+async function status(charges) {
   const { liveStations, flow } = require('./live');
   const f = await flow();
   const { stations } = await liveStations();
   const names = stations.length ? f.sourceNames(stations[0]) : { grid: 'Grid', generator: 'Generator' };
-  const rows = await db.query('SELECT * FROM charging_rules ORDER BY sort_index, id');
-  const rules = rows.map((r) => toApi(r, names));
+  const tz = (await conditions.timeZone()).timeZone;
   const inverters = [];
   for (const d of await inverter.inverters()) {
     const cfg = await inverter.load(d.sn);
     const st = stations.find((s) => s.id === String(d.station_id));
     const stNames = st ? f.sourceNames(st) : names;
-    const forIt = rules.filter((r) => r.enabled && r.rule && (!r.rule.stationId || r.rule.stationId === String(d.station_id) || stations.length < 2)).map((r) => r.rule);
+    const forIt = charges.filter((c) => !c.stationId || c.stationId === String(d.station_id) || stations.length < 2);
     const state = await loadState(d.sn);
-    const slot = cfg ? f.touSlot(cfg.tou, Date.now(), (await automations.timeZone()).timeZone) : null;
     const open = await db.query(`SELECT field, status, username FROM inverter_commands WHERE device_sn = ? AND status IN ${OPEN} ORDER BY id`, [d.sn]);
     inverters.push({
       sn: d.sn,
@@ -407,37 +291,29 @@ async function overview() {
       stationName: d.station_name,
       names: stNames,
       settingsAt: cfg ? cfg.at : null,
-      slot,
-      slots: currentSlots(cfg),
+      slot: cfg ? f.touSlot(cfg.tou, Date.now(), tz) : null,
+      slotsRead: Boolean(currentSlots(cfg)),
       managed: Boolean(state.baseline),
-      baseline: state.baseline || null,
       note: state.note || null,
       noteTs: state.noteTs || null,
       pending: open.map((c) => ({ field: c.field, label: (inverter.FIELDS[c.field] || {}).label || c.field, status: c.status, user: c.username })),
-      setup: setupChecks(cfg, forIt, stNames),
+      setup: forIt.length ? setupChecks(cfg, forIt, stNames) : { checks: [], fix: null },
     });
   }
-  const logRows = await db.query('SELECT * FROM charging_log ORDER BY id DESC LIMIT 100');
-  const tz = await automations.timeZone();
-  return {
-    enabled: (await settings.get('charging_enabled')) !== '0',
-    names,
-    timeZone: tz.timeZone,
-    stations: stations.map((s) => ({ id: s.id, name: s.name })),
-    rules,
-    inverters,
-    log: logRows.map((r) => ({ id: r.id, ts: r.ts, ruleId: r.rule_id, sn: r.device_sn, kind: r.kind, message: r.message })),
-  };
+  return inverters;
+}
+
+async function logRows(limit) {
+  const rows = await db.query('SELECT * FROM charging_log ORDER BY id DESC LIMIT ?', [limit]);
+  return rows.map((r) => ({ id: r.id, ts: r.ts, sn: r.device_sn, kind: r.kind, message: r.message }));
 }
 
 /** Queues what the inverter needs for the rules (time of use on every day, grid and generator charging allowed). */
-async function prepare(sn, user) {
+async function prepare(sn, user, charges) {
   const cfg = await inverter.load(sn);
-  const rows = await db.query('SELECT * FROM charging_rules WHERE enabled = 1');
-  const rules = rows.map(parseRule).filter(Boolean);
-  const { fix } = setupChecks(cfg, rules.length ? rules : [{ source: 'grid' }, { source: 'generator' }], { grid: 'Grid', generator: 'Generator' });
+  const { fix } = setupChecks(cfg, charges.length ? charges : [{ source: 'grid' }, { source: 'generator' }], { grid: 'Grid', generator: 'Generator' });
   if (!fix) return 0;
   return inverter.queueChanges(sn, fix, user);
 }
 
-module.exports = { tick, cleanRule, describe, judge, slotsFor, overview, prepare, sendQueued, toApi };
+module.exports = { cleanCharge, apply, hasBaseline, status, logRows, prepare, sendQueued };

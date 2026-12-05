@@ -1,7 +1,7 @@
 import { esc, fmtNumber } from './util.js';
 
-// The condition editor shared by Automations and Notifications: the kinds of condition, their
-// fields, and a one-line description of each. The server checks them with src/automations.js.
+// The condition editor of the Rules page: the kinds of condition, their
+// fields, and a one-line description of each. The server checks them with src/conditions.js.
 
 export const OPS = [['lt', '<'], ['lte', '≤'], ['gt', '>'], ['gte', '≥']];
 export const OP_TEXT = Object.fromEntries(OPS);
