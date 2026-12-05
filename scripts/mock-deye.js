@@ -515,7 +515,8 @@ api.post('/device/history', (req, res) => {
 // is how far the battery goes during an outage, as simulated above; Batt Low is only an alarm. Changes made through the
 // /order endpoints update `inverter` once their order succeeds (a few seconds later), while
 // DeyeCloud's stored copy (/config/*) only catches up a minute after that, like the real service.
-const touSlot = (time) => ({ time, power: GRID_CHARGE_W, soc: RESERVE_SOC, enableGridCharge: true, enableGeneration: true, enableSell: false });
+// A real inverter reports a voltage for every slot as well, even when its battery works by charge level.
+const touSlot = (time) => ({ time, power: GRID_CHARGE_W, soc: RESERVE_SOC, voltage: 49, enableGridCharge: true, enableGeneration: true, enableSell: false });
 const inverter = {
   battCapacity: Math.round((BATTERY_KWH * 1000) / 51.2),
   battLowCapacity: MIN_SOC + 5,

@@ -7,10 +7,16 @@
 // How the inverter is told: with time of use on, each of a Deye inverter's six time-of-use slots has
 // a "Grid charge" and a "Gen charge" tick and a battery level (SOC). With a tick on, the inverter
 // charges the battery from that source up to the slot's SOC; with it off, that source does not charge
-// the battery (solar still does). So charge currents are never touched: while a rule charges, "Grid
-// charge" or "Gen charge" is ticked in all six slots and their SOC is set to the rule's target; when
-// no rule charges they are unticked and each slot's SOC is put back. Slot times and powers are
-// always left as they are.
+// the battery (solar still does). While a rule charges, "Grid charge" or "Gen charge" is ticked in
+// all six slots and their SOC is set to the rule's target; when no rule charges they are unticked and
+// each slot's SOC is put back. Slot times and powers are always left as they are.
+//
+// How fast: a rule can say "at no more than 1500 W". The inverter takes amps, and DeyeCloud can set
+// two of them: the grid charge current (charging from the grid only) and the battery's max charge
+// current (everything that charges it, solar included; there is no setting for the generator alone).
+// So a limit on the grid sets the first and a limit on the generator sets the second, worked out
+// from the battery's voltage. The current is set and confirmed before the tick that starts the
+// charging, and put back as it was afterwards.
 //
 // What the slots were before the rules took over (the "baseline") is kept per inverter, so pausing
 // the rules, or deleting the last one that charges, puts the time of use back exactly as it was.
@@ -27,8 +33,16 @@ const REASSERT_AFTER = 30 * 60; // s before a confirmed change that the settings
 const SYSTEM_USER = { id: null, username: 'Rules' };
 const OPEN = "('pending', 'sent')";
 const ALL_DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
+// The inverter setting that limits how fast each source charges the battery.
+const AMPS = { grid: 'gridChargeAmpere', gen: 'maxChargeCurrent' };
+const AMP_LABEL = { gridChargeAmpere: 'the grid charge current', maxChargeCurrent: 'the battery’s max charge current' };
+const OURS = "('touSlots', 'gridChargeAmpere', 'maxChargeCurrent')";
+const MIN_VOLTS = 20; // below this a battery voltage reading is not one
+const MIN_WATTS = 100;
+const MAX_WATTS = 30000;
 
 const nowSec = () => Math.floor(Date.now() / 1000);
+const given = (v) => v !== undefined && v !== null && v !== '';
 
 function badRequest(message) {
   const err = new Error(message);
@@ -43,7 +57,21 @@ function cleanCharge(a) {
   if (!a || !['grid', 'generator'].includes(a.source)) throw badRequest('Choose the grid or the generator to charge from');
   const n = Number(a.target);
   if (a.target === '' || a.target === null || a.target === undefined || !Number.isInteger(n) || n < 10 || n > 100) throw badRequest('Charge to: a whole number from 10 to 100');
-  return { type: 'charge', source: a.source, target: n };
+  const out = { type: 'charge', source: a.source, target: n };
+  if (given(a.power) && Number(a.power) !== 0) {
+    const w = Number(a.power);
+    if (!Number.isInteger(w) || w < MIN_WATTS || w > MAX_WATTS) throw badRequest(`Charging power: a whole number of watts from ${MIN_WATTS} to ${MAX_WATTS}, or empty for no limit`);
+    out.power = w;
+  }
+  return out;
+}
+
+/**
+ * The charge current that keeps charging under a power: rounded down, with a little room because
+ * the battery's voltage rises while it charges.
+ */
+function ampsFor(watts, volts) {
+  return Math.min(350, Math.max(1, Math.floor(watts / (volts * 1.05))));
 }
 
 // ---------- time-of-use slots ----------
@@ -62,6 +90,12 @@ function currentSlots(cfg) {
   });
 }
 
+/**
+ * DeyeCloud reports a voltage for every slot, whichever way the battery is set up. It is in voltage
+ * mode (where a level in % means nothing to the inverter) only when the slots carry no level.
+ */
+const byVoltage = (slots) => slots.some((s) => s.voltage > 0) && !slots.some((s) => s.soc >= 5);
+
 /** The slots for what the rules want: { grid: target|null, gen: target|null }. */
 function slotsFor(baseline, want) {
   const target = Math.max(want.grid || 0, want.gen || 0);
@@ -75,8 +109,9 @@ function slotsFor(baseline, want) {
 
 function wantText(want, names) {
   const parts = [];
-  if (want.grid !== null) parts.push(`${names.grid} up to ${want.grid}%`);
-  if (want.gen !== null) parts.push(`${names.generator} up to ${want.gen}%`);
+  const at = (w) => (w ? ` at no more than ${Number(w).toLocaleString('en-US')} W` : '');
+  if (want.grid !== null) parts.push(`${names.grid} up to ${want.grid}%${at(want.gridWatts)}`);
+  if (want.gen !== null) parts.push(`${names.generator} up to ${want.gen}%${at(want.genWatts)}`);
   return parts.length ? `Charge from ${parts.join(' and ')}` : `Don't charge from ${names.grid} or ${names.generator}`;
 }
 
@@ -97,15 +132,17 @@ async function log(kind, message, { ruleId = null, sn = null } = {}) {
 }
 
 /**
- * Brings one inverter's slots to what the rules want. `managed` is false when no rule is on for it
- * (or the charging rules are turned off): then its slots go back to the baseline, once.
+ * Brings one inverter to what the rules want: the charge current first, then the time-of-use
+ * slots. `managed` is false when no rule is on for it (or the rules are paused): then its slots and
+ * currents go back to what they were, once. `volts` is the battery's voltage reading.
  * Returns whether a change was queued.
  */
-async function applyTo(sn, managed, want, names) {
+async function applyTo(sn, managed, want, names, volts) {
   const state = await loadState(sn);
   const now = nowSec();
   if (!managed && !state.baseline) return false;
-  const cur = currentSlots(await inverter.load(sn));
+  const cfg = await inverter.load(sn);
+  const cur = currentSlots(cfg);
   const note = async (text) => {
     state.note = text;
     state.noteTs = now;
@@ -114,8 +151,8 @@ async function applyTo(sn, managed, want, names) {
   };
   if (!cur && !state.baseline) return note('The inverter’s time-of-use slots haven’t been read yet');
 
-  const open = await db.one(`SELECT id FROM inverter_commands WHERE device_sn = ? AND field = 'touSlots' AND status IN ${OPEN} LIMIT 1`, [sn]);
-  if (open) return note('Waiting for the inverter to confirm a time-of-use change');
+  const open = await db.one(`SELECT field FROM inverter_commands WHERE device_sn = ? AND field IN ${OURS} AND status IN ${OPEN} ORDER BY id LIMIT 1`, [sn]);
+  if (open) return note(open.field === 'touSlots' ? 'Waiting for the inverter to confirm a time-of-use change' : 'Waiting for the inverter to confirm the charge current');
 
   // A time-of-use change made by hand on the Inverter page since the rules' last change is the new baseline.
   const manual = await db.one(
@@ -134,51 +171,141 @@ async function applyTo(sn, managed, want, names) {
       // keep the old baseline
     }
   }
-  if (state.baseline.some((s) => s.voltage !== undefined)) return note('The battery is set up by voltage, not SOC, so rules can’t set a level to charge to');
+  if (byVoltage(state.baseline)) return note('The battery is set up by voltage, not by charge level (%), so rules can’t set a level to charge to. On the inverter: Battery setting → Batt mode → “Use Batt %” or Lithium.');
 
-  const desired = managed ? slotsFor(state.baseline, want) : state.baseline;
+  const ampsNow = (field) => (cfg && cfg.battery && given(cfg.battery[field]) ? Number(cfg.battery[field]) : null);
+  const srcName = (k) => (k === 'grid' ? names.grid : names.generator);
+  let queued = false;
+  const lines = []; // what is being waited for, for the page
+
+  /** Queues charge-current changes unless the same ones were refused or sent a moment ago. */
+  const sendAmps = async (changes, text) => {
+    const key = JSON.stringify(changes);
+    const last = state.ampCmdId && state.ampKey === key ? await db.one('SELECT status, message, done_ts FROM inverter_commands WHERE id = ?', [state.ampCmdId]) : null;
+    if (last && last.status === 'failed' && now - (last.done_ts || 0) < RETRY_AFTER) {
+      lines.push(`The inverter refused the charge current (${last.message || 'failed'}); trying again in a few minutes`);
+      return;
+    }
+    if (last && last.status !== 'failed' && now - (state.ampSentAt || 0) < REASSERT_AFTER) {
+      lines.push('Charge current sent; waiting for the inverter’s settings to show it');
+      return;
+    }
+    try {
+      if (!(await inverter.queueChanges(sn, changes, SYSTEM_USER))) return;
+    } catch (err) {
+      await log('error', `Couldn't set the charge current: ${err.message}`, { sn });
+      lines.push(`Couldn't set the charge current: ${err.message}`);
+      return;
+    }
+    const cmd = await db.one(`SELECT MAX(id) AS id FROM inverter_commands WHERE device_sn = ? AND field IN ('gridChargeAmpere', 'maxChargeCurrent') AND user_id IS NULL`, [sn]);
+    Object.assign(state, { ampCmdId: cmd.id, ampKey: key, ampSentAt: now });
+    queued = true;
+    lines.push(text);
+    await log('inverter', text, { sn });
+  };
+
+  // ----- how fast: the limit is in place before charging from that source is switched on -----
+  state.amps = state.amps || {}; // setting → { was, watts, amps, sent }: what the rules changed, and what it was
+  const eff = { ...want }; // what the slots get this time: a source still waiting for its limit is left out
+  const limit = {};
+  const limitText = [];
+  for (const [k, field] of Object.entries(AMPS)) {
+    const watts = managed && want[k] !== null ? want[`${k}Watts`] || null : null;
+    if (!watts) continue;
+    const held = state.amps[field];
+    let amps = held && held.watts === watts ? held.amps : null;
+    if (amps === null) {
+      if (!(volts >= MIN_VOLTS)) {
+        eff[k] = null;
+        lines.push(`Not charging from ${srcName(k)} yet: there is no battery voltage reading to work out the current for ${watts} W`);
+        continue;
+      }
+      amps = ampsFor(watts, volts);
+    }
+    const has = ampsNow(field);
+    const entry = { was: held ? held.was : has, watts, amps, sent: held && held.amps === amps ? held.sent : null };
+    state.amps[field] = entry;
+    // In place: the setting shows it, or shows less after it was sent (the inverter keeps to its own limits).
+    if (has !== null && (has === amps || (has < amps && entry.sent === amps))) continue;
+    limit[field] = amps;
+    eff[k] = null;
+    limitText.push(`${AMP_LABEL[field]} to ${amps} A (about ${Number(watts).toLocaleString('en-US')} W${volts >= MIN_VOLTS ? ` at ${Number(volts).toFixed(1)} V` : ''}) before charging from ${srcName(k)}`);
+  }
+  if (Object.keys(limit).length) {
+    const before = queued;
+    await sendAmps(limit, `Setting ${limitText.join(', and ')}`);
+    if (queued && !before) for (const f of Object.keys(limit)) state.amps[f].sent = limit[f];
+  }
+
+  // ----- the slots -----
+  const desired = managed ? slotsFor(state.baseline, eff) : state.baseline;
+  const charging = eff.grid !== null || eff.gen !== null;
+  let inPlace = false;
   if (sameSlots(cur, desired)) {
-    if (!managed) {
+    inPlace = true;
+    state.sent = desired;
+    if (managed && (charging || !lines.length)) lines.push(`${wantText(eff, names)}: in place`);
+  } else {
+    const last = state.cmdId ? await db.one('SELECT status, message, done_ts FROM inverter_commands WHERE id = ?', [state.cmdId]) : null;
+    const again = sameSlots(state.sent, desired) && last;
+    if (again && last.status === 'failed' && now - (last.done_ts || 0) < RETRY_AFTER) {
+      lines.push(`The inverter refused the change (${last.message || 'failed'}); trying again in a few minutes`);
+    } else if (again && last.status !== 'failed' && now - (state.sentAt || 0) < REASSERT_AFTER) {
+      lines.push(`${wantText(eff, names)}: sent, waiting for the inverter’s settings to show it`);
+    } else {
+      let n = 0;
+      try {
+        n = await inverter.queueChanges(sn, { touSlots: desired }, SYSTEM_USER);
+      } catch (err) {
+        await log('error', `Couldn't change the time of use: ${err.message}`, { sn });
+        return note(`Couldn't change the time of use: ${err.message}`);
+      }
+      state.sent = desired;
+      if (!n) {
+        inPlace = true;
+        if (managed) lines.push(`${wantText(eff, names)}: in place`);
+      } else {
+        const cmd = await db.one(`SELECT MAX(id) AS id FROM inverter_commands WHERE device_sn = ? AND field = 'touSlots' AND user_id IS NULL`, [sn]);
+        state.sentAt = now;
+        state.cmdId = cmd.id;
+        queued = true;
+        const target = Math.max(eff.grid || 0, eff.gen || 0);
+        const detail = managed
+          ? `${wantText(eff, names)}: ${names.grid} charging ${eff.grid !== null ? 'on' : 'off'}, ${names.generator} charging ${eff.gen !== null ? 'on' : 'off'}, battery level ${target ? `${target}%` : `back to ${[...new Set(state.baseline.map((x) => x.soc))].join('/')}%`} in all six slots`
+          : 'Putting the time of use back as it was before the rules';
+        await log('inverter', detail, { sn });
+        lines.push(managed ? `${wantText(eff, names)}: sending to the inverter` : 'Putting the time of use back');
+      }
+    }
+  }
+
+  // ----- putting a charge current back, once charging from that source has stopped -----
+  if (inPlace && !queued) {
+    const back = {};
+    for (const [k, field] of Object.entries(AMPS)) {
+      const held = state.amps[field];
+      if (!held || (managed && want[k] !== null && want[`${k}Watts`])) continue;
+      // The grid charge current only counts while the grid charges, so it stays while a rule may
+      // charge from the grid again. The battery's max charge current also holds solar back, so it
+      // goes back as soon as the generator stops charging.
+      if (k === 'grid' && managed && want.grid === null) continue;
+      if (!given(held.was) || ampsNow(field) === held.was) delete state.amps[field];
+      else back[field] = held.was;
+    }
+    if (Object.keys(back).length) {
+      await sendAmps(back, `Putting ${Object.entries(back).map(([f, v]) => `${AMP_LABEL[f]} back to ${v} A`).join(', and ')}`);
+    }
+    if (!managed && !queued && !Object.keys(state.amps).length) {
       await saveState(sn, null);
-      await log('restore', 'No rule charges the battery now: time of use is back as it was', { sn });
+      await log('restore', 'No rule charges the battery now: the inverter’s settings are back as they were', { sn });
       return false;
     }
-    state.sent = desired;
-    return note(`${wantText(want, names)}: in place`);
   }
 
-  const last = state.cmdId ? await db.one('SELECT status, message, done_ts FROM inverter_commands WHERE id = ?', [state.cmdId]) : null;
-  if (sameSlots(state.sent, desired) && last) {
-    if (last.status === 'failed' && now - (last.done_ts || 0) < RETRY_AFTER) {
-      return note(`The inverter refused the change (${last.message || 'failed'}); trying again in a few minutes`);
-    }
-    if (last.status !== 'failed' && now - (state.sentAt || 0) < REASSERT_AFTER) {
-      return note(`${wantText(want, names)}: sent, waiting for the inverter’s settings to show it`);
-    }
-  }
-
-  let queued = 0;
-  try {
-    queued = await inverter.queueChanges(sn, { touSlots: desired }, SYSTEM_USER);
-  } catch (err) {
-    await log('error', `Couldn't change the time of use: ${err.message}`, { sn });
-    return note(`Couldn't change the time of use: ${err.message}`);
-  }
-  if (!queued) {
-    state.sent = desired;
-    return note(`${wantText(want, names)}: in place`);
-  }
-  const cmd = await db.one(`SELECT MAX(id) AS id FROM inverter_commands WHERE device_sn = ? AND field = 'touSlots' AND user_id IS NULL`, [sn]);
-  state.sent = desired;
-  state.sentAt = now;
-  state.cmdId = cmd.id;
-  const target = Math.max(want.grid || 0, want.gen || 0);
-  const detail = managed
-    ? `${wantText(want, names)}: ${names.grid} charging ${want.grid !== null ? 'on' : 'off'}, ${names.generator} charging ${want.gen !== null ? 'on' : 'off'}, battery level ${target ? `${target}%` : `back to ${[...new Set(state.baseline.map((s) => s.soc))].join('/')}%`} in all six slots`
-    : 'Putting the time of use back as it was before the rules';
-  await log('inverter', detail, { sn });
-  await saveState(sn, { ...state, note: managed ? `${wantText(want, names)}: sending to the inverter` : 'Putting the time of use back', noteTs: now });
-  return true;
+  state.note = lines.join(' · ');
+  state.noteTs = now;
+  await saveState(sn, state);
+  return queued;
 }
 
 // ---------- the engine ----------
@@ -204,7 +331,8 @@ async function hasBaseline() {
 
 /**
  * Brings every inverter to what the rules want. `want` maps a station id to { grid, gen } (the
- * level to charge to from each, or null); `managed` holds the stations that have a rule that
+ * level to charge to from each, or null) with an optional gridWatts / genWatts (no faster than
+ * that); `managed` holds the stations that have a rule that
  * charges, whether it applies now or not. A station that is no longer managed gets its time of use
  * back as it was. Returns whether a change was sent.
  */
@@ -217,7 +345,7 @@ async function apply(want, managed, snap) {
     if (isManaged && (!st || st.stale)) continue; // don't act on old data
     const names = st ? st.names : { grid: 'Grid', generator: 'Generator' };
     try {
-      if (await applyTo(d.sn, isManaged, want.get(sid) || { grid: null, gen: null }, names)) queued = true;
+      if (await applyTo(d.sn, isManaged, want.get(sid) || { grid: null, gen: null }, names, st ? st.values.batteryVoltage : null)) queued = true;
     } catch (err) {
       console.error(`[charging] ${d.sn}:`, err.message);
     }
@@ -252,7 +380,7 @@ function setupChecks(cfg, rules, names) {
     const g = onOff(bat.gridChargeAction);
     checks.push({ key: 'gridCharge', ok: g, text: g === null ? `Charge from the grid (${names.grid}): not read yet` : g ? `Charging from the grid (${names.grid}) is allowed` : `Charging from the grid (${names.grid}) is switched off in the battery settings` });
     const amps = bat.gridChargeAmpere === null || bat.gridChargeAmpere === undefined ? null : Number(bat.gridChargeAmpere);
-    if (amps !== null && amps < 10) checks.push({ key: 'gridAmps', ok: false, text: `Grid charge current is only ${amps} A, so ${names.grid} charges the battery very slowly. Raise it on the Inverter page; the rules switch charging on and off themselves.` });
+    if (amps !== null && amps < 10 && !rules.some((r) => r.source === 'grid' && r.power)) checks.push({ key: 'gridAmps', ok: false, text: `Grid charge current is only ${amps} A, so ${names.grid} charges the battery very slowly. Raise it on the Inverter page; the rules switch charging on and off themselves.` });
   }
   if (rules.some((r) => r.source === 'generator')) {
     const g = onOff(bat.genChargeAction);
@@ -264,6 +392,12 @@ function setupChecks(cfg, rules, names) {
   if (bad('gridCharge')) fix.gridCharge = true;
   if (bad('genCharge')) fix.genCharge = true;
   return { checks, fix: Object.keys(fix).length ? fix : null };
+}
+
+/** The battery's voltage reading, or null when there is none worth using. */
+function batteryVolts(station, f) {
+  if (!station) return null;
+  return f.nodeVolts(f.resolveFlow(station).batteryVoltage, MIN_VOLTS);
 }
 
 /**
@@ -293,6 +427,8 @@ async function status(charges) {
       settingsAt: cfg ? cfg.at : null,
       slot: cfg ? f.touSlot(cfg.tou, Date.now(), tz) : null,
       slotsRead: Boolean(currentSlots(cfg)),
+      batteryVolts: batteryVolts(st, f),
+      amps: { gridChargeAmpere: cfg && cfg.battery && given(cfg.battery.gridChargeAmpere) ? Number(cfg.battery.gridChargeAmpere) : null, maxChargeCurrent: cfg && cfg.battery && given(cfg.battery.maxChargeCurrent) ? Number(cfg.battery.maxChargeCurrent) : null },
       managed: Boolean(state.baseline),
       note: state.note || null,
       noteTs: state.noteTs || null,
@@ -316,4 +452,4 @@ async function prepare(sn, user, charges) {
   return inverter.queueChanges(sn, fix, user);
 }
 
-module.exports = { cleanCharge, apply, hasBaseline, status, logRows, prepare, sendQueued };
+module.exports = { cleanCharge, ampsFor, apply, hasBaseline, status, logRows, prepare, sendQueued };

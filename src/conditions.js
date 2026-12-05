@@ -178,7 +178,7 @@ async function snapshot() {
       names: f.sourceNames(s),
       lastTs,
       stale: !lastTs || now - lastTs > staleAfter,
-      values: { solar, load, grid, generator, battery, soc: v('soc') },
+      values: { solar, load, grid, generator, battery, soc: v('soc'), batteryVoltage: f.nodeVolts(r.batteryVoltage, 20) },
       gridOn: r.grid.hidden ? null : f.sourceOn(r.gridVoltage, grid, SOURCE_IDLE),
       genOn: hasGenerator ? f.sourceOn(r.generatorVoltage, generator, SOURCE_IDLE) : null,
       metrics: new Map([...s.metrics, ...s.devices.flatMap((d) => d.metrics)].map((m) => [m.id, m])),

@@ -723,6 +723,8 @@ p.edit-wide { display: block; margin: 0; }
 .day-picks { display: inline-flex; flex-wrap: wrap; gap: 4px 10px; }
 .editor .check input.num { width: 70px; height: 30px; margin: 0 4px; }
 .editor .check select { width: auto; height: 30px; margin-left: 4px; }
+.edit-row input.num.watts { width: 92px; }
+.edit-group { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .editor .check.flow { display: block; line-height: 2.5; }
 .editor .check.flow input, .editor .check.flow select { display: inline-block; vertical-align: middle; }
 .editor .check.flow .faint { display: inline-block; line-height: 1.4; }

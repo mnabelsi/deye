@@ -343,6 +343,11 @@ that source up to the slot's level; with it off, that source doesn't charge the 
 Deye's own switch for charging from the grid or generator, so there's no need to turn the charge current down to
 stop charging.
 
+Through DeyeCloud the app can change: the six slots (level, **Grid charge** and **Gen charge** ticks), time of use
+on/off and its days, charging from the grid and from the generator allowed or not, the **grid charge current** and
+the battery's **max charge current**. DeyeCloud has no setting for the generator's charge current alone, and the
+battery mode (by charge level or by voltage) can only be chosen on the inverter.
+
 - While a rule that charges is active, its tick is switched on in all six slots and their level set to the rule's
   target. When none is, both ticks are switched off and each slot's level goes back to what it was. Slot times and
   powers are never changed.
@@ -351,6 +356,21 @@ stop charging.
   its target while it is active.
 - If a grid rule and a generator rule are active at the same time, both may charge, up to the higher of the two
   levels.
+- **At no more than … W** (optional) limits how fast a rule charges. The inverter takes amps, so the app works the
+  current out from the battery's voltage (watts ÷ volts, rounded down, with 5 % kept back because the voltage rises
+  while charging). A limit on the grid sets the inverter's **grid charge current**; a limit on the generator sets
+  the battery's **max charge current**, which also holds solar charging to that rate while the generator charges.
+  The current is sent and confirmed first and only then is charging switched on, so the battery never charges
+  faster than asked while the change is on its way. The max charge current goes back as soon as the generator
+  stops charging; the grid charge current goes back when the rules let go (Pause All, or no rule charges any more).
+  With several rules on the same source the lowest limit counts.
+- DeyeCloud reports a voltage for each slot next to its level, whichever way the battery is set up; the app keeps
+  it as it is. Only if the slots carry no level at all is the battery taken to be in voltage mode, and then the
+  rules say so instead of charging: choose *Use Batt %* (or Lithium) in the inverter's battery settings.
+- To see it on the inverter itself: **System Work Mode → Time of Use** shows the six slots with their *Grid
+  charge* / *Gen* ticks and *Batt %*; **Battery Setting** shows *Grid Charge … A* and *Max A Charge*. In the app,
+  Devices → Inverter shows the same values as read from the inverter (**Read from inverter now** asks it again)
+  and the change log lists every change with the inverter's confirmation.
 - Before changing anything the rules keep a copy of the time-of-use slots. **Pause All**, or turning off or deleting
   the last rule that charges, puts the slots back exactly as they were. A time-of-use change made on the Inverter
   page while such rules are on becomes their new starting point; a change made in the Deye app is overwritten.

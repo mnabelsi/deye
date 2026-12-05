@@ -379,7 +379,24 @@ function mountEditor(root, ctx, env) {
     const how = below
       ? `It starts when the battery is under ${below.value}%, runs on until it reaches ${a.target}%, then waits until the battery is low again.`
       : `While this rule is active the battery charges from ${from} up to ${a.target}% and is kept there.`;
-    return `${how} When the rule ends, ${from} stops charging the battery; solar still does.`;
+    return `${how} When the rule ends, ${from} stops charging the battery; solar still does. ${rateNote(a, from)}`;
+  }
+
+  /** How fast it charges: the inverter takes amps, so a power limit is turned into a charge current. */
+  function rateNote(a, from) {
+    const inv = data.inverters.find((x) => !draft.stationId || x.stationId === draft.stationId) || data.inverters[0] || {};
+    const field = a.source === 'grid' ? 'gridChargeAmpere' : 'maxChargeCurrent';
+    const label = a.source === 'grid' ? 'grid charge current' : 'battery’s max charge current';
+    const has = inv.amps ? inv.amps[field] : null;
+    const w = Number(a.power);
+    if (!w) return `It charges as fast as the inverter’s ${label} allows${has !== null && has !== undefined ? ` (${has} A now)` : ''}.`;
+    const v = inv.batteryVolts;
+    // The same sum as the server's: rounded down, with room for the voltage rising while it charges.
+    const amps = v ? Math.min(350, Math.max(1, Math.floor(w / (v * 1.05)))) : null;
+    const set = amps ? `set to ${amps} A (from the battery’s ${v.toFixed(1)} V)` : 'worked out from the battery’s voltage and set';
+    return a.source === 'grid'
+      ? `The inverter takes amps, not watts: its ${label} is ${set} before charging starts, and put back when the rules let go.`
+      : `The inverter takes amps, not watts: the ${label} is ${set} before charging starts and put back when it stops. DeyeCloud has no setting for the generator alone, so solar charging is held to the same rate while ${from} charges.`;
   }
 
   function actionHtml(a, i, list) {
@@ -392,7 +409,7 @@ function mountEditor(root, ctx, env) {
           ${devs.status.connected ? '' : '<p class="small muted edit-wide">eWeLink is not connected, so this can’t switch anything yet. <a href="#/settings?section=ewelink">Connect it in Settings</a>.</p>'}</div>`;
       }
       case 'charge': {
-        return `<div class="edit-row" data-scope="${scope}">${icon('battery')}<span>Charge the battery from</span>${sel('source', a.source, [['grid', names.grid], ['generator', names.generator]])}<span>up to</span>${num('target', a.target, 10, 100)}<span>%</span>${remove(scope)}
+        return `<div class="edit-row" data-scope="${scope}">${icon('battery')}<span>Charge the battery from</span>${sel('source', a.source, [['grid', names.grid], ['generator', names.generator]])}<span class="edit-group"><span>up to</span>${num('target', a.target, 10, 100)}<span>%</span></span><span class="edit-group"><span>at no more than</span><input type="number" data-f="power" value="${esc(a.power || '')}" min="100" max="30000" step="50" class="num watts" placeholder="any" aria-label="Charging power limit in watts, empty for no limit"><span>W</span></span>${remove(scope)}
           <p class="small muted edit-wide" data-note="${scope}">${esc(chargeNote(a))}</p></div>`;
       }
       case 'message':
@@ -546,7 +563,7 @@ function mountEditor(root, ctx, env) {
     if (el.type === 'checkbox') return el.checked;
     const v = el.value;
     if (['value', 'holdMinutes', 'minutes', 'errors', 'target', 'cooldownMinutes'].includes(f)) return v === '' ? '' : Number(v);
-    if (['channel', 'metricId', 'ruleId'].includes(f)) return v === '' ? null : Number(v);
+    if (['channel', 'metricId', 'ruleId', 'power'].includes(f)) return v === '' ? null : Number(v);
     if (f === 'levels') return v.split(/[\s,;%]+/).filter(Boolean).map(Number);
     if (f === 'stationId') return v || null;
     return v;

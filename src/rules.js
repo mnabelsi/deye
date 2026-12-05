@@ -15,7 +15,8 @@
 //          inverter     an inverter setting is changed
 //
 //   then   switch       turn a smart device on or off (and, if asked, back when the rule ends)
-//          charge       charge the battery from the grid or the generator up to a level
+//          charge       charge the battery from the grid or the generator up to a level, at no
+//                       more than a power if one is given
 //          message      send a WhatsApp message
 //          record       mark it in Activity and Patterns, worked out from the stored history
 //
@@ -537,6 +538,8 @@ async function step(row, ctx) {
           const w = ctx.want.get(c.station.id) || { grid: null, gen: null };
           const k = charge.source === 'grid' ? 'grid' : 'gen';
           w[k] = Math.max(w[k] || 0, charge.target);
+          // The lowest limit wins when several rules charge from the same source.
+          if (charge.power) w[`${k}Watts`] = Math.min(w[`${k}Watts`] || Infinity, charge.power);
           ctx.want.set(c.station.id, w);
         }
       }
@@ -659,7 +662,7 @@ async function charges() {
   const out = [];
   for (const r of await list()) {
     if (!r.enabled) continue;
-    for (const a of r.rule.then) if (a.type === 'charge') out.push({ source: a.source, stationId: r.rule.stationId });
+    for (const a of r.rule.then) if (a.type === 'charge') out.push({ source: a.source, power: a.power || null, stationId: r.rule.stationId });
   }
   return out;
 }
