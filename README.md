@@ -353,10 +353,22 @@ that source up to the slot's level; with it off, that source doesn't charge the 
 Deye's own switch for charging from the grid or generator, so there's no need to turn the charge current down to
 stop charging.
 
-Through DeyeCloud the app can change: the six slots (level, **Grid charge** and **Gen charge** ticks), time of use
-on/off and its days, charging from the grid and from the generator allowed or not, the **grid charge current** and
-the battery's **max charge current**. DeyeCloud has no setting for the generator's charge current alone, and the
-battery mode (by charge level or by voltage) can only be chosen on the inverter.
+What each setting does is taken from the inverter's own manual (SUN-3.6/5/6/7/7.6/8/10K-SG05LP1-EU-AM2-P, edition of
+2 December 2026), not from general knowledge of Deye inverters:
+
+| On the inverter | The manual's words | Through DeyeCloud |
+|---|---|---|
+| Battery Setting → **Max A Charge** | "Max battery charge/discharge current". Every source, solar included. For lithium it recommends "Ah battery size x 50%". | read and write |
+| Battery Setting → **Grid Charge**, A | "The maximum charging current allowed when only use grid power to charge the battery." | read and write |
+| Battery Setting → **Gen Charge**, A | "The maximum charging current allowed when only use generator power to charge the battery." | not available |
+| Time of Use → **Power** | "The maximum allowed battery discharge power in 'Selling First' mode." It does not limit charging. | read and write |
+| Time of Use → **Batt** (level) | The slot's target: below it "the battery needs to be charged" when there is a source; above it "the battery can discharge". | read and write |
+| Battery Setting → **Low Batt** | On-grid, with Grid charge ticked, "the battery SOC will remain above" it. | read and write |
+| Battery Setting → **Shutdown** | Off-grid: the battery discharges to it, then the inverter's output shuts down. | read only |
+
+The rules change the six slots' level and their **Grid charge** and **Gen charge** ticks, and, for a limit on the
+grid, the **grid charge current**. They never change **Max A Charge**. The battery mode (by charge level or by
+voltage) can only be chosen on the inverter.
 
 - While a rule that charges is active, its tick is switched on in all six slots and their level set to the rule's
   target. When none is, both ticks are switched off and each slot's level goes back to what it was. Slot times and
@@ -368,13 +380,17 @@ battery mode (by charge level or by voltage) can only be chosen on the inverter.
   levels.
 - A rule that is active while the battery is already at or above its level shows **At target**, not *Charging*:
   the inverter is set to charge, and does so only once the battery is below the level.
-- **At no more than … W** (optional) limits how fast a rule charges. The inverter takes amps, so the app works the
-  current out from the battery's voltage (watts ÷ volts, rounded down, with 5 % kept back because the voltage rises
-  while charging). A limit on the grid sets the inverter's **grid charge current**; a limit on the generator sets
-  the battery's **max charge current**, which also holds solar charging to that rate while the generator charges.
-  The current is sent and confirmed first and only then is charging switched on, so the battery never charges
-  faster than asked while the change is on its way. The max charge current goes back as soon as the generator
-  stops charging; the grid charge current goes back when the rules let go (Pause All, or no rule charges any more).
+- A rule that charges from the generator has no limit of its own: how fast the generator charges is the A next to
+  **Gen Charge** on the inverter's Battery Setting page, which DeyeCloud cannot change. An earlier version set the
+  battery's **max charge current** for this, which held solar charging back as well; a limit it left in place is
+  put back by this version.
+- While a rule charges, the level in all six slots is the rule's target. Because that level is also what the
+  battery may discharge down to, a slot whose own level is higher lets the battery run lower while the rule is on.
+- **At no more than … W** (optional, grid only) limits how fast a rule charges from the grid. The inverter takes
+  amps, so the app works the current out from the battery's voltage (watts ÷ volts, rounded down, with 5 % kept
+  back because the voltage rises while charging) and sets the inverter's **grid charge current**. The current is
+  sent and confirmed first and only then is charging switched on, so the battery never charges faster than asked
+  while the change is on its way. It goes back when the rules let go (Pause All, or no rule charges any more).
   With several rules on the same source the lowest limit counts. A current is only changed once the inverter has
   reported what it is now, so that it can be put back: until then the rule says so and does not charge.
 - DeyeCloud reports a voltage for each slot next to its level, whichever way the battery is set up; the app keeps

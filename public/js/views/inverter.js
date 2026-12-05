@@ -174,16 +174,16 @@ export async function mount(root, ctx) {
     const b = (inv().settings || {}).battery || {};
     $('#f-battery', root).innerHTML = `
       <div class="form-grid">
-        ${num('battLow', cur.battLow, fields.battLow, ' · low-battery alarm')}
+        ${num('battLow', cur.battLow, fields.battLow)}
         ${readOnly('Shutdown (battery stops here)', given(b.battShutDownCapacity) ? `${b.battShutDownCapacity} %` : 'unknown')}
         ${readOnly('Battery capacity', given(b.battCapacity) ? `${b.battCapacity} Ah` : 'unknown')}
-        ${num('maxChargeCurrent', cur.maxChargeCurrent, fields.maxChargeCurrent)}
+        ${num('maxChargeCurrent', cur.maxChargeCurrent, fields.maxChargeCurrent, ' · all sources')}
         ${num('maxDischargeCurrent', cur.maxDischargeCurrent, fields.maxDischargeCurrent)}
-        ${num('gridChargeAmpere', cur.gridChargeAmpere, fields.gridChargeAmpere)}
+        ${num('gridChargeAmpere', cur.gridChargeAmpere, fields.gridChargeAmpere, ' · grid only')}
         ${onOffSelect('gridCharge', cur.gridCharge, fields.gridCharge)}
         ${onOffSelect('genCharge', cur.genCharge, fields.genCharge)}
       </div>
-      <p class="small faint" style="margin:0">During an outage the battery runs down to Shutdown; with grid or generator power it keeps the time-of-use "Keep SOC". Batt Low only raises an alarm. Shutdown and capacity can only be changed on the inverter, and DeyeCloud doesn't report the generator charge switch until it has been set here.</p>
+      <p class="small faint" style="margin:0">From the inverter's manual: Max charge current is the battery's limit from every source, and for lithium it suggests half the capacity in Ah. Shutdown counts off-grid: the battery discharges to it, then the inverter's output stops. Batt Low counts on-grid: with Grid charge ticked in time of use, the battery is kept above it. The generator's own charge current, Shutdown and capacity can only be set on the inverter, and DeyeCloud doesn't report the generator charge switch until it has been set here.</p>
       ${saveBtn('Save Battery Settings')}`;
     dirty.delete('battery');
   }
@@ -236,7 +236,7 @@ export async function mount(root, ctx) {
           <td class="num" data-l="Keep SOC (%)"><input type="number" name="soc${k}" min="5" max="100" step="1" value="${esc(x.soc)}" ${disabled}></td>
           <td data-l="Grid charge">${box(k, 'grid', x.enableGridCharge)}</td><td data-l="Gen charge">${box(k, 'gen', x.enableGeneration)}</td><td data-l="Sell">${box(k, 'sell', x.enableSell)}</td>
         </tr>`).join('')}</tbody></table></div>
-      <p class="small faint" style="margin:0">Each slot runs from its start time to the next slot's. "Keep SOC" is the charge the battery holds while the grid or generator can take over; with Grid or Gen charge ticked it also charges up to it. Start times go in 5-minute steps.</p>
+      <p class="small faint" style="margin:0">Each slot runs from its start time to the next slot's. From the inverter's manual: "Power" is the most the battery may discharge in Selling First mode; it does not limit charging. "Keep SOC" is the slot's target: below it the battery is charged when there is a source for it (solar, or the grid or generator with its tick on); above it the battery may discharge. Start times go in 5-minute steps.</p>
       ${saveBtn('Save Time of Use')}`;
     dirty.delete('tou');
   }

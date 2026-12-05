@@ -11,12 +11,16 @@
 // all six slots and their SOC is set to the rule's target; when no rule charges they are unticked and
 // each slot's SOC is put back. Slot times and powers are always left as they are.
 //
-// How fast: a rule can say "at no more than 1500 W". The inverter takes amps, and DeyeCloud can set
-// two of them: the grid charge current (charging from the grid only) and the battery's max charge
-// current (everything that charges it, solar included; there is no setting for the generator alone).
-// So a limit on the grid sets the first and a limit on the generator sets the second, worked out
-// from the battery's voltage. The current is set and confirmed before the tick that starts the
-// charging, and put back as it was afterwards.
+// How fast: a rule that charges from the grid can say "at no more than 1500 W". The inverter takes
+// amps. Its manual (SUN-3.6/5/6/7/7.6/8/10K-SG05LP1-EU-AM2-P, Battery Setting) names three:
+//   Max A Charge     "Max battery charge/discharge current": every source, solar included
+//   Grid Charge A    "The maximum charging current allowed when only use grid power to charge the battery"
+//   Gen Charge A     "The maximum charging current allowed when only use generator power to charge the battery"
+// DeyeCloud can write the first two. A limit on the grid sets Grid Charge A, worked out from the
+// battery's voltage, confirmed before the tick that starts the charging and put back afterwards.
+// Gen Charge A can only be set on the inverter, so a rule that charges from the generator has no
+// limit of its own. The rules never change Max A Charge: an earlier version did, for the generator,
+// and that held solar charging back too. What that version changed is still put back.
 //
 // What the slots were before the rules took over (the "baseline") is kept per inverter, so pausing
 // the rules, or deleting the last one that charges, puts the time of use back exactly as it was.
@@ -58,7 +62,8 @@ function cleanCharge(a) {
   const n = Number(a.target);
   if (a.target === '' || a.target === null || a.target === undefined || !Number.isInteger(n) || n < 10 || n > 100) throw badRequest('Charge to: a whole number from 10 to 100');
   const out = { type: 'charge', source: a.source, target: n };
-  if (given(a.power) && Number(a.power) !== 0) {
+  // A limit only for the grid: see "How fast" above.
+  if (a.source === 'grid' && given(a.power) && Number(a.power) !== 0) {
     const w = Number(a.power);
     if (!Number.isInteger(w) || w < MIN_WATTS || w > MAX_WATTS) throw badRequest(`Charging power: a whole number of watts from ${MIN_WATTS} to ${MAX_WATTS}, or empty for no limit`);
     out.power = w;
@@ -111,7 +116,7 @@ function wantText(want, names) {
   const parts = [];
   const at = (w) => (w ? ` at no more than ${Number(w).toLocaleString('en-US')} W` : '');
   if (want.grid !== null) parts.push(`${names.grid} up to ${want.grid}%${at(want.gridWatts)}`);
-  if (want.gen !== null) parts.push(`${names.generator} up to ${want.gen}%${at(want.genWatts)}`);
+  if (want.gen !== null) parts.push(`${names.generator} up to ${want.gen}%`);
   return parts.length ? `Charge from ${parts.join(' and ')}` : `Don't charge from ${names.grid} or ${names.generator}`;
 }
 
@@ -206,11 +211,13 @@ async function applyTo(sn, managed, want, names, volts) {
 
   // ----- how fast: the limit is in place before charging from that source is switched on -----
   state.amps = state.amps || {}; // setting → { was, watts, amps, sent }: what the rules changed, and what it was
+  /** The limit in force for a source. Only the grid has one; the generator's is set on the inverter. */
+  const limitOf = (k) => (k === 'grid' && managed && want.grid !== null ? want.gridWatts || null : null);
   const eff = { ...want }; // what the slots get this time: a source still waiting for its limit is left out
   const limit = {};
   const limitText = [];
   for (const [k, field] of Object.entries(AMPS)) {
-    const watts = managed && want[k] !== null ? want[`${k}Watts`] || null : null;
+    const watts = limitOf(k);
     if (!watts) continue;
     const held = state.amps[field];
     let amps = held && held.watts === watts ? held.amps : null;
@@ -291,10 +298,10 @@ async function applyTo(sn, managed, want, names, volts) {
     const back = {};
     for (const [k, field] of Object.entries(AMPS)) {
       const held = state.amps[field];
-      if (!held || (managed && want[k] !== null && want[`${k}Watts`])) continue;
+      if (!held || limitOf(k)) continue;
       // The grid charge current only counts while the grid charges, so it stays while a rule may
-      // charge from the grid again. The battery's max charge current also holds solar back, so it
-      // goes back as soon as the generator stops charging.
+      // charge from the grid again. The battery's max charge current (changed by an earlier version)
+      // holds solar back, so it goes back at once.
       if (k === 'grid' && managed && want.grid === null) continue;
       if (!given(held.was)) {
         // Set by an earlier version without a reading of what it was: say so instead of dropping it quietly.
@@ -343,8 +350,8 @@ async function hasBaseline() {
 
 /**
  * Brings every inverter to what the rules want. `want` maps a station id to { grid, gen } (the
- * level to charge to from each, or null) with an optional gridWatts / genWatts (no faster than
- * that); `managed` holds the stations that have a rule that
+ * level to charge to from each, or null) with an optional gridWatts (from the grid, no faster
+ * than that); `managed` holds the stations that have a rule that
  * charges, whether it applies now or not. A station that is no longer managed gets its time of use
  * back as it was. Returns whether a change was sent.
  */
