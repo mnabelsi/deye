@@ -101,14 +101,14 @@ export async function mount(root, ctx) {
       const name = data.names[e.kind];
       const verb = e.kind === 'generator' ? (e.on ? 'started' : 'stopped') : e.on ? 'came on' : 'went off';
       const before = e.prevFor ? `after ${dur(e.prevFor)} ${e.on ? 'off' : 'on'}` : '';
-      return { cls: e.on ? 'on' : 'off', title: `${name} ${verb}`, sub: [before, batt].filter(Boolean).join(' · ') + gap };
+      return { cls: `${e.kind === 'generator' ? 'src-gen' : 'src-grid'}${e.on ? '' : ' hollow'}`, title: `${name} ${verb}`, sub: [before, batt].filter(Boolean).join(' · ') + gap };
     }
     if (e.kind === 'soc') {
       const title = e.dir === 'down' ? `Battery dropped to ${e.level}%` : e.level === 100 ? 'Battery full (100%)' : `Battery reached ${e.level}%`;
-      return { cls: e.dir === 'down' ? 'down' : 'up', title, sub: gap };
+      return { cls: e.dir === 'down' ? 'src-batt hollow' : 'src-batt', title, sub: gap };
     }
     const lasted = !e.on && e.prevFor ? `lasted ${dur(e.prevFor)}` : '';
-    return { cls: e.on ? 'custom' : 'custom end', title: `${e.name} ${e.on ? 'started' : 'ended'}`, sub: [lasted, batt].filter(Boolean).join(' · ') + gap };
+    return { cls: e.on ? '' : 'hollow', title: `${e.name} ${e.on ? 'started' : 'ended'}`, sub: [lasted, batt].filter(Boolean).join(' · ') + gap };
   }
 
   function renderEvents() {

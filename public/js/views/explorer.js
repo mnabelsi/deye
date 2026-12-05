@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { $, $$, esc, icon, toast, modal, confirmDialog, fmtValue, fmtTime, debounce, localDateTimeStr, startOfDay, slotColor, MAX_SERIES } from '../util.js';
+import { $, $$, esc, icon, toast, modal, confirmDialog, fmtValue, fmtTime, debounce, localDateTimeStr, startOfDay, slotColor, cssVar, MAX_SERIES } from '../util.js';
 import { createTimeChart, renderSeriesTable } from '../charts.js';
 
 const RANGES = [
@@ -67,6 +67,15 @@ export async function mount(root, ctx) {
   ]);
   const metrics = metricsRes.metrics.filter((m) => m.kind === 'number');
   const byId = new Map(metrics.map((m) => [m.id, m]));
+  // A source keeps its colour everywhere: the first solar reading picked is solar yellow, the
+  // first grid reading grid indigo, and so on. Any other reading takes a neutral series colour.
+  const SOURCE_COLOR = { Solar: '--solar', Battery: '--battery', Grid: '--grid', Generator: '--generator', Load: '--load' };
+  const colorOf = (id) => {
+    const m = byId.get(id);
+    const token = m && SOURCE_COLOR[m.category];
+    if (token && st.selected.find((x) => byId.get(x) && byId.get(x).category === m.category) === id) return cssVar(token);
+    return slotColor(st.slots.get(id) || 0);
+  };
   let prefs = prefsRes.prefs || {};
 
   const p = ctx.params;
@@ -178,8 +187,10 @@ export async function mount(root, ctx) {
     </div>`;
 
   const chartEl = $('#chart', root);
+  // The pills above the chart name each line, so the lines carry no labels of their own.
   const chart = createTimeChart(chartEl, {
     type: st.type,
+    noEndLabels: true,
     onZoom: debounce((startMs, endMs) => refineZoom(startMs, endMs), 350),
   });
 
@@ -347,7 +358,7 @@ export async function mount(root, ctx) {
               const on = st.selected.includes(m.id);
               return `<label class="picker-item" title="${esc(m.key)}">
                 <input type="checkbox" data-id="${m.id}" ${on ? 'checked' : ''}>
-                ${on ? `<span class="swatch" style="background:${slotColor(st.slots.get(m.id))}"></span>` : ''}
+                ${on ? `<span class="swatch" style="background:${colorOf(m.id)}"></span>` : ''}
                 <span class="pi-label">${esc(m.label)}</span>
                 <span class="pi-value">${esc(fmtValue(m.lastValue, m.unit))}</span>
               </label>`;
@@ -395,7 +406,7 @@ export async function mount(root, ctx) {
         id: s.metric.id,
         name: seriesName(s.metric),
         unit,
-        color: slotColor(st.slots.get(s.metric.id) || 0),
+        color: colorOf(s.metric.id),
         data: s.points,
       });
     }
@@ -414,8 +425,8 @@ export async function mount(root, ctx) {
         if (!m) return '';
         const name = seriesName(m);
         return `<span class="series-pill ${st.hidden.has(name) ? 'off' : ''}" data-id="${id}" title="Click to show/hide">
-          <span class="swatch" style="background:${slotColor(st.slots.get(id))}"></span>${esc(name)}
-          <button class="x" data-remove="${id}" title="Remove" aria-label="Remove ${esc(name)}">×</button></span>`;
+          <span class="swatch" style="background:${colorOf(id)}"></span>${esc(name)}
+          <button class="x" data-remove="${id}" title="Remove" aria-label="Remove ${esc(name)}">${icon('x')}</button></span>`;
       })
       .join('') || '<span class="small faint">Pick readings from the list to plot them.</span>';
   }

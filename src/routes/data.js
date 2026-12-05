@@ -192,7 +192,7 @@ router.get('/events', async (req, res) => {
   });
 });
 
-// Latest snapshot per station for the overview page.
+// Latest snapshot per station for the Home page.
 router.get('/live', async (req, res) => {
   res.json(await liveStations());
 });

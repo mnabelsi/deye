@@ -3,3 +3,7 @@ node_modules/
 *.log
 .DS_Store
 tmp/
+# Design working material (captures, sketches); the brief and DESIGN.md are kept
+.impeccable/review/
+.impeccable/mocks/
+.impeccable/questions/

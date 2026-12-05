@@ -7,7 +7,7 @@
 // (or stopping) to hold, the inverter's data going stale, DeyeCloud collection failing, smart
 // devices going offline, automations running or failing, inverter settings being changed, and a
 // daily summary at a chosen time. Rules are checked every minute, with the automations, from the
-// same live snapshot, so "grid on" means the same as on the Overview and in automations.
+// same live snapshot, so "grid on" means the same as on Home and in automations.
 //
 // Like automations, rules act on changes: the first time a rule looks it only notes what it sees,
 // and later runs send a message when that changes. Messages go into notification_log first and are

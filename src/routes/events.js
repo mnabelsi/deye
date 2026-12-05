@@ -18,6 +18,10 @@ router.get('/forecast', async (req, res) => {
   res.json(await events.forecasts(req.query.station));
 });
 
+router.get('/timetable', async (req, res) => {
+  res.json(await events.timetable(req.query.station, req.query.days));
+});
+
 router.use(auth.requireAdmin);
 
 router.put('/levels', async (req, res) => {

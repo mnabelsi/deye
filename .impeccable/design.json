@@ -1,0 +1,1161 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-04T23:59:18.357Z",
+  "title": "Design System: Deye Monitor",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Press Blue",
+        "canonical": "#0071e3",
+        "dark": "#0071e3",
+        "cssVariable": "--primary",
+        "tonalRamp": [
+          "#000a23",
+          "#01224d",
+          "#034084",
+          "#0260c1",
+          "#2283f7",
+          "#73adfb",
+          "#b0d0fc",
+          "#e5f0ff"
+        ]
+      },
+      "primary-hover": {
+        "role": "primary",
+        "displayName": "Press Blue, hover",
+        "canonical": "#0064d1",
+        "dark": "#0a84ff",
+        "cssVariable": "--primary-hover",
+        "tonalRamp": [
+          "#000926",
+          "#002151",
+          "#053f86",
+          "#065fc4",
+          "#2f83f3",
+          "#74acfd",
+          "#b0d0fe",
+          "#e5effe"
+        ]
+      },
+      "primary-soft": {
+        "role": "primary",
+        "displayName": "Press Blue Soft",
+        "canonical": "rgba(0, 113, 227, 0.12)",
+        "dark": "rgba(10, 132, 255, 0.2)",
+        "cssVariable": "--primary-soft",
+        "tonalRamp": [
+          "#000a23",
+          "#01224d",
+          "#034084",
+          "#0260c1",
+          "#2283f7",
+          "#73adfb",
+          "#b0d0fc",
+          "#e5f0ff"
+        ]
+      },
+      "link": {
+        "role": "primary",
+        "displayName": "Link Blue",
+        "canonical": "#0066cc",
+        "dark": "#409cff",
+        "cssVariable": "--link",
+        "tonalRamp": [
+          "#000924",
+          "#00224e",
+          "#054082",
+          "#0660bf",
+          "#2f85ee",
+          "#70adfd",
+          "#afd0fe",
+          "#e5f0fe"
+        ]
+      },
+      "on-primary": {
+        "role": "primary",
+        "displayName": "On Blue",
+        "canonical": "#ffffff",
+        "dark": "#ffffff",
+        "cssVariable": "--on-primary",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#424242",
+          "#636363",
+          "#868686",
+          "#ababab",
+          "#cecece",
+          "#eeeeee"
+        ]
+      },
+      "grid": {
+        "role": "secondary",
+        "displayName": "Grid Indigo",
+        "canonical": "#5856d6",
+        "dark": "#7d7aff",
+        "cssVariable": "--grid",
+        "tonalRamp": [
+          "#08012e",
+          "#1c1062",
+          "#352b9a",
+          "#514dcc",
+          "#7073f5",
+          "#98a1ff",
+          "#c2caff",
+          "#eaedff"
+        ]
+      },
+      "grid-solid": {
+        "role": "secondary",
+        "displayName": "Grid Indigo, solid ground",
+        "canonical": "#5856d6",
+        "dark": "#5856d6",
+        "cssVariable": "--grid-solid",
+        "tonalRamp": [
+          "#08012e",
+          "#1c1062",
+          "#352b9a",
+          "#514dcc",
+          "#7073f5",
+          "#98a1ff",
+          "#c2caff",
+          "#eaedff"
+        ]
+      },
+      "on-grid": {
+        "role": "secondary",
+        "displayName": "On Grid",
+        "canonical": "#ffffff",
+        "dark": "#000000",
+        "cssVariable": "--on-grid",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#424242",
+          "#636363",
+          "#868686",
+          "#ababab",
+          "#cecece",
+          "#eeeeee"
+        ]
+      },
+      "generator": {
+        "role": "secondary",
+        "displayName": "Generator Orange",
+        "canonical": "#ff7a00",
+        "dark": "#ff9f0a",
+        "cssVariable": "--generator",
+        "tonalRamp": [
+          "#190500",
+          "#3d1801",
+          "#6a2f02",
+          "#9c4801",
+          "#ce6410",
+          "#f58b49",
+          "#febd99",
+          "#ffeade"
+        ]
+      },
+      "solar": {
+        "role": "secondary",
+        "displayName": "Solar Yellow",
+        "canonical": "#ffcc00",
+        "dark": "#ffd60a",
+        "cssVariable": "--solar",
+        "tonalRamp": [
+          "#110a00",
+          "#2e2301",
+          "#524003",
+          "#796002",
+          "#a28213",
+          "#cda626",
+          "#e4cc8a",
+          "#f7eed4"
+        ]
+      },
+      "battery": {
+        "role": "secondary",
+        "displayName": "Battery Green",
+        "canonical": "#34c759",
+        "dark": "#30d158",
+        "cssVariable": "--battery",
+        "tonalRamp": [
+          "#001001",
+          "#002d0a",
+          "#08511d",
+          "#0b782d",
+          "#1ea042",
+          "#5dc56f",
+          "#a3e0a9",
+          "#def6e0"
+        ]
+      },
+      "load": {
+        "role": "secondary",
+        "displayName": "Home Ink",
+        "canonical": "#1d1d1f",
+        "dark": "#f5f5f7",
+        "cssVariable": "--load",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#242425",
+          "#424244",
+          "#636365",
+          "#868688",
+          "#aaaaad",
+          "#cdcdcf",
+          "#eeeeef"
+        ]
+      },
+      "export": {
+        "role": "secondary",
+        "displayName": "Export Teal",
+        "canonical": "#30b0c7",
+        "dark": "#40c8e0",
+        "cssVariable": "--export",
+        "tonalRamp": [
+          "#000e13",
+          "#012931",
+          "#044b57",
+          "#037080",
+          "#1796ab",
+          "#61bacc",
+          "#a4d8e3",
+          "#dff3f7"
+        ]
+      },
+      "discharge": {
+        "role": "secondary",
+        "displayName": "Discharge Green",
+        "canonical": "#248a3d",
+        "dark": "#63e6a4",
+        "cssVariable": "--discharge",
+        "tonalRamp": [
+          "#001001",
+          "#012d0c",
+          "#03511c",
+          "#01782c",
+          "#3b9d4f",
+          "#76bf80",
+          "#aedbb3",
+          "#e2f4e4"
+        ]
+      },
+      "now": {
+        "role": "tertiary",
+        "displayName": "Now Red",
+        "canonical": "#ff3b30",
+        "dark": "#ff453a",
+        "cssVariable": "--now",
+        "tonalRamp": [
+          "#210000",
+          "#4b0101",
+          "#810304",
+          "#bc0005",
+          "#f22b23",
+          "#fd8171",
+          "#febbb0",
+          "#ffe9e5"
+        ]
+      },
+      "danger": {
+        "role": "tertiary",
+        "displayName": "Failure Red",
+        "canonical": "#d70015",
+        "dark": "#ff6961",
+        "cssVariable": "--danger",
+        "tonalRamp": [
+          "#200000",
+          "#4a0204",
+          "#7f080c",
+          "#ba0b15",
+          "#f0312f",
+          "#fb8276",
+          "#fdbbb2",
+          "#ffe9e6"
+        ]
+      },
+      "danger-soft": {
+        "role": "tertiary",
+        "displayName": "Failure Red Soft",
+        "canonical": "rgba(255, 59, 48, 0.12)",
+        "dark": "rgba(255, 69, 58, 0.2)",
+        "cssVariable": "--danger-soft",
+        "tonalRamp": [
+          "#210000",
+          "#4b0101",
+          "#810304",
+          "#bc0005",
+          "#f22b23",
+          "#fd8171",
+          "#febbb0",
+          "#ffe9e5"
+        ]
+      },
+      "success": {
+        "role": "tertiary",
+        "displayName": "Confirmed Green",
+        "canonical": "#1f7a36",
+        "dark": "#30d158",
+        "cssVariable": "--success",
+        "tonalRamp": [
+          "#001001",
+          "#002d0b",
+          "#08511e",
+          "#1a7733",
+          "#459b56",
+          "#7bbd84",
+          "#b1dab5",
+          "#e3f4e5"
+        ]
+      },
+      "success-soft": {
+        "role": "tertiary",
+        "displayName": "Confirmed Green Soft",
+        "canonical": "rgba(52, 199, 89, 0.16)",
+        "dark": "rgba(48, 209, 88, 0.18)",
+        "cssVariable": "--success-soft",
+        "tonalRamp": [
+          "#001001",
+          "#002d0a",
+          "#08511d",
+          "#0b782d",
+          "#1ea042",
+          "#5dc56f",
+          "#a3e0a9",
+          "#def6e0"
+        ]
+      },
+      "warning": {
+        "role": "tertiary",
+        "displayName": "Caution Amber, text",
+        "canonical": "#b25000",
+        "dark": "#ffb340",
+        "cssVariable": "--warning",
+        "tonalRamp": [
+          "#1a0400",
+          "#3e1700",
+          "#6c2d00",
+          "#9c4709",
+          "#cb6627",
+          "#e79366",
+          "#f7c0a4",
+          "#ffeadf"
+        ]
+      },
+      "warning-soft": {
+        "role": "tertiary",
+        "displayName": "Caution Amber Soft",
+        "canonical": "rgba(255, 149, 0, 0.16)",
+        "dark": "rgba(255, 159, 10, 0.2)",
+        "cssVariable": "--warning-soft",
+        "tonalRamp": [
+          "#160700",
+          "#371c01",
+          "#613603",
+          "#905202",
+          "#bf7012",
+          "#e89540",
+          "#f8c292",
+          "#feebda"
+        ]
+      },
+      "caution-fill": {
+        "role": "tertiary",
+        "displayName": "Caution Amber, fill",
+        "canonical": "#ff9500",
+        "dark": "#ff9500",
+        "cssVariable": null,
+        "tonalRamp": [
+          "#160700",
+          "#371c01",
+          "#613603",
+          "#905202",
+          "#bf7012",
+          "#e89540",
+          "#f8c292",
+          "#feebda"
+        ]
+      },
+      "bg": {
+        "role": "neutral",
+        "displayName": "Grouped Ground",
+        "canonical": "#f2f2f7",
+        "dark": "#000000",
+        "cssVariable": "--bg",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#242426",
+          "#424245",
+          "#636367",
+          "#86868a",
+          "#aaaaae",
+          "#cdcdd0",
+          "#eeeeef"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Card White",
+        "canonical": "#ffffff",
+        "dark": "#1c1c1e",
+        "cssVariable": "--surface",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#424242",
+          "#636363",
+          "#868686",
+          "#ababab",
+          "#cecece",
+          "#eeeeee"
+        ]
+      },
+      "surface-2": {
+        "role": "neutral",
+        "displayName": "Inset Grey",
+        "canonical": "#f2f2f7",
+        "dark": "#2c2c2e",
+        "cssVariable": "--surface-2",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#242426",
+          "#424245",
+          "#636367",
+          "#86868a",
+          "#aaaaae",
+          "#cdcdd0",
+          "#eeeeef"
+        ]
+      },
+      "surface-3": {
+        "role": "neutral",
+        "displayName": "Inset Grey, deeper",
+        "canonical": "#e5e5ea",
+        "dark": "#3a3a3c",
+        "cssVariable": "--surface-3",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#242426",
+          "#424245",
+          "#636367",
+          "#86868a",
+          "#aaaaae",
+          "#cdcdd0",
+          "#eeeeef"
+        ]
+      },
+      "sidebar-bg": {
+        "role": "neutral",
+        "displayName": "Sidebar Grey",
+        "canonical": "#e9e9ee",
+        "dark": "#161618",
+        "cssVariable": "--sidebar-bg",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#242426",
+          "#424245",
+          "#636367",
+          "#86868a",
+          "#aaaaae",
+          "#cdcdd0",
+          "#eeeeef"
+        ]
+      },
+      "fill": {
+        "role": "neutral",
+        "displayName": "Control Fill",
+        "canonical": "rgba(118, 118, 128, 0.12)",
+        "dark": "rgba(118, 118, 128, 0.24)",
+        "cssVariable": "--fill",
+        "tonalRamp": [
+          "#0b0b0e",
+          "#232329",
+          "#41414a",
+          "#62626c",
+          "#85858f",
+          "#aaaab2",
+          "#cdcdd3",
+          "#eeeef0"
+        ]
+      },
+      "fill-strong": {
+        "role": "neutral",
+        "displayName": "Control Fill Strong",
+        "canonical": "rgba(118, 118, 128, 0.2)",
+        "dark": "rgba(118, 118, 128, 0.36)",
+        "cssVariable": "--fill-strong",
+        "tonalRamp": [
+          "#0b0b0e",
+          "#232329",
+          "#41414a",
+          "#62626c",
+          "#85858f",
+          "#aaaab2",
+          "#cdcdd3",
+          "#eeeef0"
+        ]
+      },
+      "seg-on": {
+        "role": "neutral",
+        "displayName": "Selected Segment",
+        "canonical": "#ffffff",
+        "dark": "#636366",
+        "cssVariable": "--seg-on",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#424242",
+          "#636363",
+          "#868686",
+          "#ababab",
+          "#cecece",
+          "#eeeeee"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "rgba(60, 60, 67, 0.13)",
+        "dark": "rgba(84, 84, 88, 0.6)",
+        "cssVariable": "--border",
+        "tonalRamp": [
+          "#0b0b0d",
+          "#232328",
+          "#424248",
+          "#62626a",
+          "#85858d",
+          "#aaaab1",
+          "#cdcdd2",
+          "#eeeef0"
+        ]
+      },
+      "border-strong": {
+        "role": "neutral",
+        "displayName": "Hairline Strong",
+        "canonical": "rgba(60, 60, 67, 0.29)",
+        "dark": "rgba(120, 120, 128, 0.6)",
+        "cssVariable": "--border-strong",
+        "tonalRamp": [
+          "#0b0b0d",
+          "#232328",
+          "#424248",
+          "#62626a",
+          "#85858d",
+          "#aaaab1",
+          "#cdcdd2",
+          "#eeeef0"
+        ]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#1d1d1f",
+        "dark": "#f5f5f7",
+        "cssVariable": "--text",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#242425",
+          "#424244",
+          "#636365",
+          "#868688",
+          "#aaaaad",
+          "#cdcdcf",
+          "#eeeeef"
+        ]
+      },
+      "text-2": {
+        "role": "neutral",
+        "displayName": "Secondary Grey",
+        "canonical": "#6e6e73",
+        "dark": "#a1a1a6",
+        "cssVariable": "--text-2",
+        "tonalRamp": [
+          "#0b0b0d",
+          "#242427",
+          "#424246",
+          "#636368",
+          "#85858b",
+          "#aaaaaf",
+          "#cdcdd0",
+          "#eeeeef"
+        ]
+      },
+      "text-3": {
+        "role": "neutral",
+        "displayName": "Tertiary Grey",
+        "canonical": "#737378",
+        "dark": "#8e8e93",
+        "cssVariable": "--text-3",
+        "tonalRamp": [
+          "#0b0b0d",
+          "#242427",
+          "#424246",
+          "#636367",
+          "#85858b",
+          "#aaaaaf",
+          "#cdcdd0",
+          "#eeeeef"
+        ]
+      },
+      "chart-grid": {
+        "role": "neutral",
+        "displayName": "Chart Grid Line",
+        "canonical": "rgba(60, 60, 67, 0.1)",
+        "dark": "rgba(84, 84, 88, 0.45)",
+        "cssVariable": "--chart-grid",
+        "tonalRamp": [
+          "#0b0b0d",
+          "#232328",
+          "#424248",
+          "#62626a",
+          "#85858d",
+          "#aaaab1",
+          "#cdcdd2",
+          "#eeeef0"
+        ]
+      },
+      "chart-axis": {
+        "role": "neutral",
+        "displayName": "Chart Axis",
+        "canonical": "rgba(60, 60, 67, 0.29)",
+        "dark": "rgba(120, 120, 128, 0.6)",
+        "cssVariable": "--chart-axis",
+        "tonalRamp": [
+          "#0b0b0d",
+          "#232328",
+          "#424248",
+          "#62626a",
+          "#85858d",
+          "#aaaab1",
+          "#cdcdd2",
+          "#eeeef0"
+        ]
+      },
+      "s1": {
+        "role": "tertiary",
+        "displayName": "Series 1, purple",
+        "canonical": "#af52de",
+        "dark": "#bf5af2",
+        "cssVariable": "--s1",
+        "tonalRamp": [
+          "#160022",
+          "#390050",
+          "#620b85",
+          "#8b29b7",
+          "#b154e0",
+          "#cf88f7",
+          "#e4bbfd",
+          "#f6e9ff"
+        ]
+      },
+      "s2": {
+        "role": "tertiary",
+        "displayName": "Series 2, teal",
+        "canonical": "#30b0c7",
+        "dark": "#40c8e0",
+        "cssVariable": "--s2",
+        "tonalRamp": [
+          "#000e13",
+          "#012931",
+          "#044b57",
+          "#037080",
+          "#1796ab",
+          "#61bacc",
+          "#a4d8e3",
+          "#dff3f7"
+        ]
+      },
+      "s3": {
+        "role": "tertiary",
+        "displayName": "Series 3, pink",
+        "canonical": "#ff2d55",
+        "dark": "#ff375f",
+        "cssVariable": "--s3",
+        "tonalRamp": [
+          "#200003",
+          "#4a0210",
+          "#7e0623",
+          "#b90636",
+          "#f41b4c",
+          "#ff7d85",
+          "#fcbabb",
+          "#fee8e8"
+        ]
+      },
+      "s4": {
+        "role": "tertiary",
+        "displayName": "Series 4, brown",
+        "canonical": "#a2845e",
+        "dark": "#ac8e68",
+        "cssVariable": "--s4",
+        "tonalRamp": [
+          "#120901",
+          "#312008",
+          "#553d1d",
+          "#7a5d38",
+          "#9e805a",
+          "#bfa687",
+          "#dbcbb7",
+          "#f4ede5"
+        ]
+      },
+      "s5": {
+        "role": "tertiary",
+        "displayName": "Series 5, grey",
+        "canonical": "#8e8e93",
+        "dark": "#98989d",
+        "cssVariable": "--s5",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#242426",
+          "#424246",
+          "#636367",
+          "#86868a",
+          "#aaaaae",
+          "#cdcdd0",
+          "#eeeeef"
+        ]
+      },
+      "s6": {
+        "role": "tertiary",
+        "displayName": "Series 6, sea green",
+        "canonical": "#00a89d",
+        "dark": "#63e6e2",
+        "cssVariable": "--s6",
+        "tonalRamp": [
+          "#000f0d",
+          "#002b28",
+          "#084d48",
+          "#0d736b",
+          "#019b91",
+          "#5ebeb4",
+          "#a3dbd4",
+          "#def4f1"
+        ]
+      },
+      "s7": {
+        "role": "tertiary",
+        "displayName": "Series 7, plum",
+        "canonical": "#7a5195",
+        "dark": "#a47bc4",
+        "cssVariable": "--s7",
+        "tonalRamp": [
+          "#12041b",
+          "#301640",
+          "#53306a",
+          "#784f92",
+          "#9c72b8",
+          "#bd9bd5",
+          "#dac4ea",
+          "#f3ebfa"
+        ]
+      },
+      "s8": {
+        "role": "tertiary",
+        "displayName": "Series 8, steel blue",
+        "canonical": "#5fa8b8",
+        "dark": "#7fc4d4",
+        "cssVariable": "--s8",
+        "tonalRamp": [
+          "#000e13",
+          "#012931",
+          "#054b57",
+          "#206e7d",
+          "#4992a2",
+          "#7db5c2",
+          "#b2d5dd",
+          "#e4f1f5"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The one big figure of a card, such as the battery percentage. 56px on phones, 44px in a card narrower than 240px; its unit sits beside it at 28px/600."
+      },
+      "display-sm": {
+        "displayName": "Display small",
+        "purpose": "The next-arrival figure (\"4 h 12 min\"). 28px in a card narrower than 240px."
+      },
+      "large-title": {
+        "displayName": "Large title",
+        "purpose": "The page title, one per page. 28px at 820px and below, and on the sign-in card."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "The heading of a lead card (the timetable) and of a sheet."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "A card heading on working pages; figures in a stats footer; an empty state heading."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Everything by default, including list rows and button labels (buttons at 600). Fields become 16px on phones."
+      },
+      "body-sm": {
+        "displayName": "Body small",
+        "purpose": "Tables, long lists, rule summaries, toasts."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "The name of a widget card, field labels, table headers, day headings. Secondary Grey."
+      },
+      "footnote": {
+        "displayName": "Footnote",
+        "purpose": "Notes under a figure, sub-lines of a row, legends, the age of a reading. Secondary Grey."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Axis ticks, hour marks, tab-bar labels (11px/500); badges and lane times use 12px/600."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Serial numbers, codes and raw payloads only."
+      }
+    },
+    "shadows": [
+      {
+        "name": "none",
+        "value": "none",
+        "purpose": "Every card at rest. Depth comes from white on the grey ground."
+      },
+      {
+        "name": "shadow-lg",
+        "value": "0 12px 44px rgba(0, 0, 0, 0.18), 0 0 0 0.5px rgba(0, 0, 0, 0.08)",
+        "dark": "0 12px 44px rgba(0, 0, 0, 0.6), 0 0 0 0.5px rgba(255, 255, 255, 0.12)",
+        "cssVariable": "--shadow-lg",
+        "purpose": "Floating: sheets, toasts, and a widget while it is dragged."
+      },
+      {
+        "name": "hover-card",
+        "value": "0 8px 28px rgba(0, 0, 0, 0.16), 0 0 0 0.5px rgba(0, 0, 0, 0.1)",
+        "purpose": "The chart tooltip (set in public/js/charts.js)."
+      },
+      {
+        "name": "raised-segment",
+        "value": "0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04)",
+        "purpose": "The selected item of a segmented control."
+      },
+      {
+        "name": "thumb-shadow",
+        "value": "0 1px 3px rgba(0, 0, 0, 0.25)",
+        "cssVariable": "--thumb-shadow",
+        "purpose": "The knob of a switch."
+      },
+      {
+        "name": "edit-ring",
+        "value": "0 0 0 1.5px var(--border-strong)",
+        "purpose": "Every card while the Home board is in edit mode; 0 0 0 2px var(--primary) plus shadow-lg while dragging."
+      },
+      {
+        "name": "focus-ring",
+        "value": "outline: 3px solid color-mix(in srgb, var(--primary) 60%, transparent); outline-offset: 2px",
+        "purpose": "Keyboard focus on anything pressable."
+      },
+      {
+        "name": "field-focus",
+        "value": "0 0 0 3px var(--primary-soft)",
+        "purpose": "A focused field, together with a var(--primary) border."
+      },
+      {
+        "name": "tab-bar-material",
+        "value": "background: color-mix(in srgb, var(--surface) 94%, transparent); backdrop-filter: blur(22px) saturate(1.8)",
+        "purpose": "The phone tab bar, the one translucent surface."
+      },
+      {
+        "name": "backdrop",
+        "value": "rgba(0, 0, 0, 0.4)",
+        "purpose": "Behind a sheet."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "cssVariable": "--ease",
+        "purpose": "The one easing curve, for every change of state."
+      },
+      {
+        "name": "duration-hover",
+        "value": "150ms",
+        "purpose": "Fill and border changes on hover and focus."
+      },
+      {
+        "name": "duration-segment",
+        "value": "200ms",
+        "purpose": "The selected segment; the sheet backdrop fading in."
+      },
+      {
+        "name": "duration-state",
+        "value": "250ms",
+        "purpose": "A switch sliding, a timetable day opening (lane top, height and radius), a sheet or toast rising 10px."
+      },
+      {
+        "name": "duration-fill",
+        "value": "600ms",
+        "purpose": "A meter or share bar changing width."
+      },
+      {
+        "name": "press",
+        "value": "transform: scale(0.97)",
+        "purpose": "A button while pressed."
+      },
+      {
+        "name": "spinner",
+        "value": "rotate 360deg, 0.8s linear infinite",
+        "purpose": "Loading a page or a busy button."
+      },
+      {
+        "name": "skeleton-pulse",
+        "value": "opacity 1 to 0.45, 1.4s ease-in-out infinite",
+        "purpose": "A widget waiting for its data."
+      },
+      {
+        "name": "flow-dash",
+        "value": "stroke-dashoffset -14, 1s linear infinite",
+        "purpose": "Power moving along a line of the optional power-flow diagram; stopped under reduced motion."
+      },
+      {
+        "name": "chart-draw",
+        "value": "300ms",
+        "purpose": "ECharts series animation."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "animation-duration and transition-duration 0.01ms on everything",
+        "purpose": "Applied globally under prefers-reduced-motion: reduce."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "facts-wide",
+        "value": "1560px",
+        "purpose": "min-width: a six-across facts grid on very wide screens."
+      },
+      {
+        "name": "board-compact",
+        "value": "1180px",
+        "purpose": "The Home board goes from 12 to 6 columns; battery and next grid power move first; page padding 24px."
+      },
+      {
+        "name": "single-column",
+        "value": "960px",
+        "purpose": "Two and three column page grids become one; the Explore picker stops sticking."
+      },
+      {
+        "name": "phone-shell",
+        "value": "820px",
+        "purpose": "Sidebar becomes the bottom tab bar; 14px gaps; 16px card and page padding; 28px title; 16px fields."
+      },
+      {
+        "name": "facts-narrow",
+        "value": "760px",
+        "purpose": "Facts grids go two across; forecast rows stack."
+      },
+      {
+        "name": "card-narrow",
+        "value": "640px",
+        "purpose": "Container query on a widget card: the timetable shortens its labels and shows every second hour mark."
+      },
+      {
+        "name": "split-stack",
+        "value": "420px",
+        "purpose": "Flow split rows stack."
+      },
+      {
+        "name": "tiny",
+        "value": "340px",
+        "purpose": "Legacy figure tiles go one across."
+      },
+      {
+        "name": "card-terse",
+        "value": "260px",
+        "purpose": "Container query: a card drops its explanatory sentence."
+      },
+      {
+        "name": "card-small-figure",
+        "value": "240px",
+        "purpose": "Container query: Display figures step down to 44px and 28px."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Capsule Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "The default action: a grey-fill capsule with a blue label. On the grey page ground it sits on white instead (second example); the danger variant keeps the fill and turns the label red.",
+      "html": "<div class=\"ds-btn-row\"><button class=\"ds-btn\">Edit</button><button class=\"ds-btn ds-btn-ground\">Add Widget</button><button class=\"ds-btn ds-btn-danger\">Remove</button><button class=\"ds-btn\" disabled>Disabled</button></div>",
+      "css": ".ds-btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 34px; padding: 0 16px; border: 0; border-radius: 17px; font: 600 15px/1.4 var(--font, -apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter\", system-ui, \"Segoe UI\", sans-serif); letter-spacing: -0.01em; cursor: pointer; white-space: nowrap; transition: background 0.15s, opacity 0.15s, transform 0.15s var(--ease, cubic-bezier(0.2, 0.8, 0.2, 1)); background: var(--fill, rgba(118, 118, 128, 0.12)); color: var(--link, #0066cc); } .ds-btn:hover { background: var(--fill-strong, rgba(118, 118, 128, 0.2)); } .ds-btn:active { transform: scale(0.97); } .ds-btn:focus-visible { outline: 3px solid color-mix(in srgb, var(--primary, #0071e3) 60%, transparent); outline-offset: 2px; } .ds-btn:disabled { opacity: 0.45; cursor: not-allowed; } .ds-btn-ground { background: var(--surface, #ffffff); } .ds-btn-danger { color: var(--danger, #d70015); } .ds-btn-danger:hover { background: var(--danger-soft, rgba(255, 59, 48, 0.12)); }"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one filled blue button a view may have: Done, Save, Sign in.",
+      "html": "<button class=\"ds-btn-primary\">Done</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 34px; padding: 0 16px; border: 0; border-radius: 17px; font: 600 15px/1.4 var(--font, -apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter\", system-ui, \"Segoe UI\", sans-serif); letter-spacing: -0.01em; cursor: pointer; white-space: nowrap; transition: background 0.15s, opacity 0.15s, transform 0.15s var(--ease, cubic-bezier(0.2, 0.8, 0.2, 1)); background: var(--primary, #0071e3); color: var(--on-primary, #ffffff); } .ds-btn-primary:hover { background: var(--primary-hover, #0064d1); } .ds-btn-primary:active { transform: scale(0.97); } .ds-btn-primary:focus-visible { outline: 3px solid color-mix(in srgb, var(--primary, #0071e3) 60%, transparent); outline-offset: 2px; }"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "custom",
+      "refersTo": "segmented",
+      "description": "Switches the view of one thing (Week/Month, Chart/Table) and the pages of an area under the page title. The selected item is a raised white segment.",
+      "html": "<div class=\"ds-seg\" role=\"group\" aria-label=\"Period\"><button class=\"ds-seg-item ds-seg-on\">Week</button><button class=\"ds-seg-item\">Month</button></div>",
+      "css": ".ds-seg { display: inline-flex; background: var(--fill, rgba(118, 118, 128, 0.12)); border-radius: 9px; padding: 2px; } .ds-seg-item { border: 0; background: transparent; color: var(--text, #1d1d1f); font: 500 13px/1.4 var(--font, -apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter\", system-ui, \"Segoe UI\", sans-serif); letter-spacing: -0.01em; padding: 5px 14px; border-radius: 7px; cursor: pointer; transition: background 0.2s var(--ease, cubic-bezier(0.2, 0.8, 0.2, 1)); } .ds-seg-item:focus-visible { outline: 3px solid color-mix(in srgb, var(--primary, #0071e3) 60%, transparent); outline-offset: 2px; } .ds-seg-on { background: var(--seg-on, #ffffff); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04); }"
+    },
+    {
+      "name": "Filter Chips",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Pill filters for \"show which kinds\". The selected chip turns ink, not blue.",
+      "html": "<div class=\"ds-chips\" role=\"group\" aria-label=\"Show\"><button class=\"ds-chip ds-chip-on\">Everything</button><button class=\"ds-chip\">Power</button><button class=\"ds-chip\">Rules</button><button class=\"ds-chip\">Devices</button></div>",
+      "css": ".ds-chips { display: flex; gap: 6px; flex-wrap: wrap; } .ds-chip { border: 0; background: var(--fill, rgba(118, 118, 128, 0.12)); color: var(--text, #1d1d1f); font: 500 13px/1.4 var(--font, -apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter\", system-ui, \"Segoe UI\", sans-serif); letter-spacing: -0.01em; padding: 4px 12px; border-radius: 999px; cursor: pointer; } .ds-chip:hover { background: var(--fill-strong, rgba(118, 118, 128, 0.2)); } .ds-chip:focus-visible { outline: 3px solid color-mix(in srgb, var(--primary, #0071e3) 60%, transparent); outline-offset: 2px; } .ds-chip-on, .ds-chip-on:hover { background: var(--text, #1d1d1f); color: var(--surface, #ffffff); }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "A borderless grey-fill field with its label above. Focus is a blue border and a soft blue halo.",
+      "html": "<label class=\"ds-field\">Username<input class=\"ds-input\" type=\"text\" placeholder=\"admin\"></label>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 6px; max-width: 320px; font: 600 13px/1.4 var(--font, -apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter\", system-ui, \"Segoe UI\", sans-serif); letter-spacing: -0.01em; color: var(--text-2, #6e6e73); } .ds-input { height: 36px; padding: 0 12px; border: 1px solid transparent; border-radius: 10px; background: var(--fill, rgba(118, 118, 128, 0.12)); color: var(--text, #1d1d1f); font: 400 15px/1.4 var(--font, -apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter\", system-ui, \"Segoe UI\", sans-serif); letter-spacing: -0.01em; transition: border-color 0.15s, box-shadow 0.15s; } .ds-input::placeholder { color: var(--text-3, #737378); } .ds-input:focus { outline: none; border-color: var(--primary, #0071e3); box-shadow: 0 0 0 3px var(--primary-soft, rgba(0, 113, 227, 0.12)); }"
+    },
+    {
+      "name": "Grouped List Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "A flat white card named by a small grey label, holding 44px rows separated by hairlines: a source dot, a name, and a right-aligned value or a switch. Idle values go quiet.",
+      "html": "<section class=\"ds-list-card\"><div class=\"ds-list-head\"><span class=\"ds-list-title\">Right now</span><span class=\"ds-list-age\">Read 3 min ago</span></div><div class=\"ds-row\"><i style=\"background:var(--solar, #ffcc00)\"></i><span>Solar</span><span class=\"ds-val ds-quiet\">0 W</span></div><div class=\"ds-row\"><i style=\"background:var(--load, #1d1d1f)\"></i><span>Home</span><span class=\"ds-val\">333 W</span></div><div class=\"ds-row\"><i style=\"background:var(--battery, #34c759)\"></i><span>Battery</span><span class=\"ds-val\">Supplying 333 W</span></div><div class=\"ds-row\"><i style=\"background:var(--grid, #5856d6)\"></i><span>Grid</span><span class=\"ds-val ds-quiet\">Off since 23:00</span></div><div class=\"ds-row\"><span>Water heater</span><button class=\"ds-toggle ds-toggle-on\" role=\"switch\" aria-checked=\"true\" aria-label=\"Water heater, on\"><span></span></button></div></section>",
+      "css": ".ds-list-card { max-width: 360px; background: var(--surface, #ffffff); color: var(--text, #1d1d1f); border-radius: 18px; padding: 18px 0 6px; font: 400 15px/1.4 var(--font, -apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter\", system-ui, \"Segoe UI\", sans-serif); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; } .ds-list-head { display: flex; align-items: center; gap: 14px; padding: 0 22px; } .ds-list-title { flex: 1; font-size: 13px; font-weight: 600; color: var(--text-2, #6e6e73); letter-spacing: -0.005em; } .ds-list-age { font-size: 13px; color: var(--text-3, #737378); } .ds-row { display: flex; align-items: center; gap: 11px; min-height: 44px; padding: 9px 22px 9px 0; margin-left: 22px; border-top: 1px solid var(--border, rgba(60, 60, 67, 0.13)); } .ds-list-head + .ds-row { border-top: 0; } .ds-row > i { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; } .ds-val { margin-left: auto; font-weight: 600; white-space: nowrap; } .ds-quiet { color: var(--text-2, #6e6e73); font-weight: 400; } .ds-toggle { position: relative; margin-left: auto; width: 44px; height: 26px; border-radius: 13px; border: 0; padding: 0; background: var(--fill-strong, rgba(118, 118, 128, 0.2)); cursor: pointer; flex-shrink: 0; transition: background 0.25s var(--ease, cubic-bezier(0.2, 0.8, 0.2, 1)); } .ds-toggle > span { position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: var(--thumb-shadow, 0 1px 3px rgba(0, 0, 0, 0.25)); transition: transform 0.25s var(--ease, cubic-bezier(0.2, 0.8, 0.2, 1)); } .ds-toggle-on { background: var(--battery, #34c759); } .ds-toggle-on > span { transform: translateX(18px); } .ds-toggle:focus-visible { outline: 3px solid color-mix(in srgb, var(--primary, #0071e3) 60%, transparent); outline-offset: 2px; }"
+    },
+    {
+      "name": "Battery Card",
+      "kind": "card",
+      "refersTo": "meter",
+      "description": "The big-figure card: a 64px tabular numeral over a 12px capsule meter with an ink tick at the reserve, then one bold line saying what the battery is doing. The fill turns amber at or below the reserve.",
+      "html": "<section class=\"ds-batt\"><div class=\"ds-batt-title\">Battery</div><div class=\"ds-big\">31<small>%</small></div><div class=\"ds-meter\" role=\"img\" aria-label=\"Battery at 31%, reserve 15%\"><span style=\"width:31%\"></span><i style=\"left:15%\"></i></div><p class=\"ds-note\"><b>Discharging at 333 W</b> · 16% above the reserve</p></section>",
+      "css": ".ds-batt { max-width: 360px; background: var(--surface, #ffffff); color: var(--text, #1d1d1f); border-radius: 18px; padding: 18px 22px 20px; font: 400 15px/1.4 var(--font, -apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter\", system-ui, \"Segoe UI\", sans-serif); font-variant-numeric: tabular-nums; } .ds-batt-title { font-size: 13px; font-weight: 600; color: var(--text-2, #6e6e73); letter-spacing: -0.005em; } .ds-big { font: 700 64px/1 var(--font-display, -apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"Inter\", system-ui, \"Segoe UI\", sans-serif); letter-spacing: -0.035em; margin: 6px 0 14px; } .ds-big small { font-size: 28px; font-weight: 600; margin-left: 2px; letter-spacing: -0.02em; } .ds-meter { height: 12px; border-radius: 6px; background: var(--fill, rgba(118, 118, 128, 0.12)); position: relative; } .ds-meter > span { position: absolute; left: 0; top: 0; bottom: 0; min-width: 12px; border-radius: 6px; background: var(--battery, #34c759); transition: width 0.6s var(--ease, cubic-bezier(0.2, 0.8, 0.2, 1)); } .ds-meter > i { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--text, #1d1d1f); } .ds-note { font-size: 13px; color: var(--text-2, #6e6e73); margin: 12px 0 0; letter-spacing: -0.01em; } .ds-note b { color: var(--text, #1d1d1f); font-weight: 600; }"
+    },
+    {
+      "name": "Next-arrival Card",
+      "kind": "card",
+      "refersTo": "card-tint",
+      "description": "The one tinted card: solid grid indigo with white text, stating when the grid is expected or until when it should stay, and how likely that is.",
+      "html": "<section class=\"ds-next\"><div class=\"ds-next-title\">Kadisha expected in</div><div class=\"ds-next-value\">4 h 12 min</div><p>06:00–11:00 · 95% likely</p></section>",
+      "css": ".ds-next { max-width: 360px; background: var(--grid-solid, #5856d6); color: #fff; border-radius: 18px; padding: 18px 22px 20px; font: 400 15px/1.4 var(--font, -apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter\", system-ui, \"Segoe UI\", sans-serif); font-variant-numeric: tabular-nums; } .ds-next-title { font-size: 13px; font-weight: 600; color: rgba(255, 255, 255, 0.86); letter-spacing: -0.005em; } .ds-next-value { font: 700 44px/1.05 var(--font-display, -apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"Inter\", system-ui, \"Segoe UI\", sans-serif); letter-spacing: -0.03em; margin: 4px 0 6px; } .ds-next p { margin: 0; font-size: 13px; color: rgba(255, 255, 255, 0.92); letter-spacing: -0.01em; }"
+    },
+    {
+      "name": "Week Timetable",
+      "kind": "custom",
+      "refersTo": "timetable-lane-grid",
+      "description": "The signature: hours across, days down, one rounded lane per source. Solid is what happened, a tint with an outline is expected, an empty outline was expected and missed. Today carries the red now-line; the open day is tall and lists its times in words.",
+      "html": "<section class=\"ds-tt-card\"><div class=\"ds-tt-head\"><h2>Power this week</h2><div class=\"ds-tt-key\"><span><i class=\"ds-k\"></i>Kadisha</span><span><i class=\"ds-f\"></i>Expected</span><span><i class=\"ds-m\"></i>Missed</span><span><i class=\"ds-g\"></i>Eshtirak</span><span><i class=\"ds-s\"></i>Solar</span></div></div><div class=\"ds-tt\"><div class=\"ds-tt-hours\"><div></div><div><span style=\"--h:0\">00</span><span style=\"--h:6\">06</span><span style=\"--h:12\">12</span><span style=\"--h:18\">18</span></div></div><button type=\"button\" class=\"ds-tt-day\" aria-expanded=\"false\"><span class=\"ds-tt-label\">Fri 4<small>Kadisha 12 h</small></span><span class=\"ds-tt-lanes\"><span class=\"ds-ln ds-m\" style=\"--i:0;--s:0;--e:180\"></span><span class=\"ds-ln ds-k\" style=\"--i:0;--s:300;--e:525\"></span><span class=\"ds-ln ds-k\" style=\"--i:0;--s:720;--e:1020\"></span><span class=\"ds-ln ds-k\" style=\"--i:0;--s:1200;--e:1380\"></span><span class=\"ds-ln ds-g\" style=\"--i:1;--s:525;--e:720\"></span><span class=\"ds-ln ds-g\" style=\"--i:1;--s:1020;--e:1200\"></span><span class=\"ds-ln ds-s\" style=\"--i:2;--s:400;--e:975\"></span></span></button><button type=\"button\" class=\"ds-tt-day ds-open\" aria-expanded=\"true\"><span class=\"ds-tt-label\">Sat<em>5</em><small>Today</small></span><span class=\"ds-tt-lanes\"><span class=\"ds-ln ds-f\" style=\"--i:0;--s:360;--e:660\"><b>06:00–11:00</b></span><span class=\"ds-ln ds-f\" style=\"--i:0;--s:930;--e:1140\"><b>15:30–19:00</b></span><span class=\"ds-tt-now\" style=\"--n:108\"><b>01:48</b></span></span><span class=\"ds-tt-times\"><span><i class=\"ds-f\"></i><b>Expected</b> 06:00–11:00, 15:30–19:00</span></span></button><button type=\"button\" class=\"ds-tt-day\" aria-expanded=\"false\"><span class=\"ds-tt-label\">Sun 6<small>13 h expected</small></span><span class=\"ds-tt-lanes\"><span class=\"ds-ln ds-f\" style=\"--i:0;--s:240;--e:570\"></span><span class=\"ds-ln ds-f\" style=\"--i:0;--s:750;--e:1020\"></span><span class=\"ds-ln ds-f\" style=\"--i:0;--s:1230;--e:1380\"></span></span></button></div></section>",
+      "css": ".ds-tt-card { max-width: 720px; background: var(--surface, #ffffff); color: var(--text, #1d1d1f); border-radius: 18px; padding: 18px 22px 20px; font: 400 15px/1.4 var(--font, -apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter\", system-ui, \"Segoe UI\", sans-serif); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; } .ds-tt-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin-bottom: 12px; } .ds-tt-head h2 { margin: 0; font-size: 20px; font-weight: 600; line-height: 1.2; letter-spacing: -0.018em; } .ds-tt-key { margin-left: auto; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--text-2, #6e6e73); } .ds-tt-key i, .ds-tt-times i { display: inline-block; width: 14px; height: 8px; border-radius: 3px; margin-right: 6px; } .ds-tt { --label: 96px; --lanes: 3; } .ds-tt-hours, .ds-tt-day { display: grid; grid-template-columns: var(--label) minmax(0, 1fr); } .ds-tt-hours > div { position: relative; height: 22px; } .ds-tt-hours span { position: absolute; left: calc(var(--h) / 24 * 100%); transform: translateX(-50%); font-size: 11px; font-weight: 500; color: var(--text-2, #6e6e73); } .ds-tt-hours span:first-child { transform: none; } .ds-tt-day { border: 0; border-top: 1px solid var(--border, rgba(60, 60, 67, 0.13)); background: transparent; color: inherit; font: inherit; letter-spacing: inherit; text-align: left; padding: 0; width: 100%; cursor: pointer; } .ds-tt-day:focus-visible { outline: 3px solid color-mix(in srgb, var(--primary, #0071e3) 60%, transparent); outline-offset: 2px; outline-offset: -3px; border-radius: 8px; } .ds-tt-label { font-size: 15px; font-weight: 600; padding-top: 10px; line-height: 1.25; } .ds-tt-label small { display: block; font-size: 12px; font-weight: 400; color: var(--text-2, #6e6e73); margin-top: 1px; } .ds-tt-label em { font-style: normal; display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 5px; border-radius: 13px; background: var(--now, #ff3b30); color: #fff; margin-left: 4px; } .ds-tt-lanes { display: block; position: relative; height: calc(15px + var(--lanes) * 17px); background: linear-gradient(90deg, var(--border, rgba(60, 60, 67, 0.13)) 1px, transparent 1px) 0 0 / 25% 100%; transition: height 0.25s var(--ease, cubic-bezier(0.2, 0.8, 0.2, 1)); } .ds-ln { position: absolute; top: calc(10px + var(--i) * 17px); height: 11px; border-radius: 4px; overflow: hidden; left: calc(var(--s) / 1440 * 100%); width: max(3px, calc((var(--e) - var(--s)) / 1440 * 100%)); transition: top 0.25s var(--ease, cubic-bezier(0.2, 0.8, 0.2, 1)), height 0.25s var(--ease, cubic-bezier(0.2, 0.8, 0.2, 1)), border-radius 0.25s var(--ease, cubic-bezier(0.2, 0.8, 0.2, 1)); } .ds-k { background: var(--grid, #5856d6); color: var(--on-grid, #ffffff); } .ds-g { background: var(--generator, #ff7a00); color: #1d1d1f; } .ds-s { background: var(--solar, #ffcc00); color: #1d1d1f; } .ds-f { background: color-mix(in srgb, var(--grid, #5856d6) 16%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--grid, #5856d6) 58%, transparent); color: color-mix(in srgb, var(--grid, #5856d6) 55%, var(--text, #1d1d1f)); } .ds-m { background: transparent; box-shadow: inset 0 0 0 1.5px var(--text-3, #737378); } .ds-ln b { display: none; font-size: 12px; font-weight: 600; line-height: 22px; padding: 0 6px; white-space: nowrap; } .ds-open .ds-tt-lanes { height: calc(18px + var(--lanes) * 34px); } .ds-open .ds-ln { top: calc(14px + var(--i) * 34px); height: 22px; border-radius: 7px; } .ds-open .ds-ln b { display: block; } .ds-tt-now { position: absolute; top: -4px; bottom: -4px; left: calc(var(--n) / 1440 * 100%); border-left: 2px solid var(--now, #ff3b30); pointer-events: none; z-index: 2; } .ds-tt-now::before { content: \"\"; position: absolute; left: -6px; top: -5px; width: 10px; height: 10px; border-radius: 50%; background: var(--now, #ff3b30); } .ds-tt-now b { position: absolute; bottom: 3px; left: 6px; font-size: 12px; font-weight: 600; color: var(--danger, #d70015); background: var(--surface, #ffffff); padding: 0 3px; border-radius: 4px; } .ds-tt-times { display: none; grid-column: 2; flex-wrap: wrap; gap: 2px 18px; padding: 0 0 12px; font-size: 13px; line-height: 1.5; color: var(--text-2, #6e6e73); } .ds-open .ds-tt-times { display: flex; } .ds-tt-times b { font-weight: 600; color: var(--text, #1d1d1f); }"
+    },
+    {
+      "name": "Sidebar Navigation",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "The five areas on a computer: 36px rows with a blue line icon and an ink label. The current area is a grey fill at 600 weight, never a blue ground. On a phone the same five become a blurred bottom tab bar.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Main\"><a href=\"#\" class=\"ds-nav-on\" aria-current=\"page\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z\"/></svg><span>Home</span></a><a href=\"#\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 3v18h18\"/><path d=\"M7 15l4-5 3 3 5-7\"/></svg><span>Explore</span></a><a href=\"#\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M13 2L4 14h7l-1 8 9-12h-7z\"/></svg><span>Rules</span></a><a href=\"#\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"2\" y=\"7\" width=\"20\" height=\"10\" rx=\"5\"/><circle cx=\"16\" cy=\"12\" r=\"2\"/></svg><span>Devices</span></a><a href=\"#\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/></svg><span>Activity</span></a></nav>",
+      "css": ".ds-nav { display: flex; flex-direction: column; gap: 2px; width: 224px; padding: 12px; background: var(--sidebar-bg, #e9e9ee); border-right: 1px solid var(--border, rgba(60, 60, 67, 0.13)); font: 400 15px/1.4 var(--font, -apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter\", system-ui, \"Segoe UI\", sans-serif); letter-spacing: -0.01em; } .ds-nav a { display: flex; align-items: center; gap: 11px; height: 36px; padding: 0 12px; border-radius: 9px; color: var(--text, #1d1d1f); text-decoration: none; } .ds-nav a:hover { background: var(--fill, rgba(118, 118, 128, 0.12)); } .ds-nav a:focus-visible { outline: 3px solid color-mix(in srgb, var(--primary, #0071e3) 60%, transparent); outline-offset: 2px; } .ds-nav a.ds-nav-on { background: var(--fill-strong, rgba(118, 118, 128, 0.2)); font-weight: 600; } .ds-nav svg { width: 18px; height: 18px; flex-shrink: 0; color: var(--primary, #0071e3); stroke-width: 1.8; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Timetable, Apple-designed",
+    "overview": "The home's power is read as a timetable: hours run across, days run down, and each source that comes and goes (the rationed grid, the generator, the sun) gets its own rounded lane. That one drawing answers \"what was on, what is on, and when will the grid come\" without a single gauge. Everything around it is built from Apple's interface vocabulary because the owner asked for it to look like Apple designed it: the system typeface, a grouped grey ground with white cards, hairline separators, capsule buttons, segmented controls, iOS switches, a sidebar on a computer and a tab bar on a phone.\n\nThe surface is for operating a real system, so it is calm and dense rather than expressive. Colour is spent on meaning only: one fixed colour per power source, blue for things you can press, red for the present moment and for things that went wrong. Cards are flat; depth comes from white on grey, not from shadows. Text is plain words in the household's own names for its grid and generator, with the age of every reading stated.\n\nThe system is one stylesheet (`public/css/app.css`) and plain ES modules with no build step. Tokens are CSS custom properties on `:root`, with a dark set applied both by `prefers-color-scheme` and by `[data-theme=\"dark\"]`; every component reads the variables, and charts read them at draw time and redraw when the theme changes. It rejects the category default of a KPI-tile dashboard led by a glowing node diagram: Home leads with the timetable and the battery, and the power-flow diagram is a widget the owner may add, not the first thing shown.",
+    "keyCharacteristics": [
+      "An hours-by-days timetable with one lane per source is the signature, and the first thing on Home.",
+      "Apple's interface language: system font, grouped ground, white 18px cards, hairlines, capsules, segmented controls, switches.",
+      "Five fixed source colours; blue only on pressable things; red only for now, failures and destructive actions.",
+      "Flat cards with no shadow or border; shadows only on things that float above the page.",
+      "Home is a board of widgets the owner adds, removes, resizes and reorders.",
+      "Light and true-black grouped dark, both first-class; phone and computer used about equally.",
+      "Motion only where a state changes: 250ms on `cubic-bezier(0.2, 0.8, 0.2, 1)`, removed under reduced motion."
+    ],
+    "rules": [
+      {
+        "name": "The One Colour Per Source Rule",
+        "body": "Grid is indigo, generator is orange, solar is yellow, battery is green, the home is ink. A source never changes colour between a lane, a dot, a bar and a chart line, and nothing else in a drawing of power borrows a source's colour. The one shared value is the system green of a switch that is on, which is a control state, not data.",
+        "section": "colors"
+      },
+      {
+        "name": "The Pressable Blue Rule",
+        "body": "Blue marks things you can press, and nothing else: button labels, the primary button, links, navigation icons, the active tab, the focus ring. Data, state and decoration are never blue. A selected filter chip turns ink, not blue.",
+        "section": "colors"
+      },
+      {
+        "name": "The Now Or Wrong Rule",
+        "body": "Red is the present moment (the now-line and today's badge) or something that failed. As built it also labels destructive actions (Remove, a confirm-to-delete button). It is never a source colour, a category or an accent.",
+        "section": "colors"
+      },
+      {
+        "name": "The Solid, Tinted, Hollow Rule",
+        "body": "Solid means it happened. A lighter tint with an outline means it is expected. An empty outline means it was expected and did not come. In event lists, a filled dot is a source coming on and a hollow dot is it going off.",
+        "section": "colors"
+      },
+      {
+        "name": "The System First Rule",
+        "body": "The font stack starts with the system face and Inter is only the fallback. Do not load a display or brand typeface, and do not reorder the stack to put Inter first.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Figures Rule",
+        "body": "`font-variant-numeric: tabular-nums` is set on the body and inherited by everything, charts and tooltips included. Figures that update in place must not shift.",
+        "section": "typography"
+      },
+      {
+        "name": "The Weight, Not Case Rule",
+        "body": "Hierarchy is size and weight (400, 500, 600, 700). There is no uppercase text and no widened tracking anywhere; tracking only tightens, from -0.01em at body size to -0.035em at 64px.",
+        "section": "typography"
+      },
+      {
+        "name": "The Now First Rule",
+        "body": "On any screen narrower than 1180px the battery and the next grid power move ahead of the timetable, wherever the owner placed them. A narrow screen answers \"now\" before \"this week\".",
+        "section": "layout"
+      },
+      {
+        "name": "The Card Knows Its Width Rule",
+        "body": "A widget card is a size container and adapts to its own width, not the window's: below 640px the timetable shortens its labels and shows every second hour mark, below 260px a card drops its explanatory sentence, below 240px its figure steps down. New widgets must work at every size they offer.",
+        "section": "layout"
+      },
+      {
+        "name": "The Flat Card Rule",
+        "body": "A card at rest has no shadow and no border. If a new surface seems to need a shadow to separate it, it belongs on the grey ground as its own card or inside a card behind a hairline.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Capsule Control Rule",
+        "body": "If it can be pressed and holds a label, it is a capsule or sits in a segmented track. Squared buttons and outlined buttons are not part of this system.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do use the CSS variables for every colour, in components and in charts (read them with `cssVar()` at draw time and redraw on `themechange`). Both themes must work without a second code path.",
+      "Do give each power source its fixed colour wherever it appears, and give anything that is not a source a series colour (`--s1` to `--s8`) or grey.",
+      "Do keep blue for things that can be pressed. Show selection with ink (chips), a white raised segment, or a grey fill (sidebar).",
+      "Do build new pages from the existing parts: white 18px cards on the grey ground, a Label or Title heading, grouped rows with hairlines, capsule buttons, segmented controls, switches, sheets.",
+      "Do put one primary (filled blue) button in a view at most; everything else is a grey or white capsule.",
+      "Do state exact times in words wherever a drawing shows them, and say how old a reading is.",
+      "Do design every widget for each size it offers and for its own width, using container queries.",
+      "Do keep rows 44px tall, fields at 16px on phones, and bottom padding clear of the tab bar and the safe area.",
+      "Do animate only a change of state, on size, position or opacity, at 150 to 250ms with `cubic-bezier(0.2, 0.8, 0.2, 1)` (600ms for a meter filling), and rely on the global reduced-motion rule.",
+      "Do distinguish happened, expected and missed by solid, tinted-with-outline and hollow, not by a new hue."
+    ],
+    "donts": [
+      "Don't put a shadow or a border on a card at rest. Shadows are for sheets, toasts, tooltips, a dragged card and thumbs.",
+      "Don't use blue for data, status, progress or decoration, and don't use red for anything but now, a failure or a destructive action.",
+      "Don't reuse a source colour for another meaning, or draw a source in a series colour.",
+      "Don't set text in uppercase, widen letter-spacing, or add a second typeface. Don't move Inter ahead of the system font.",
+      "Don't lead Home with a row of KPI tiles or a node diagram; the timetable and the battery come first. The icon-tile figures in the stylesheet are marked legacy, not a pattern to extend.",
+      "Don't put two y axes on one chart, and don't use ECharts' built-in legend or its default tooltip.",
+      "Don't write hex values in new CSS or scripts where a variable exists, and don't add a new radius or grey when one in this document fits.",
+      "Don't use glyph characters or emoji as icons; use the inline line-icon set.",
+      "Don't open more than one timetable day at a time; the card keeps its height.",
+      "Don't add a build step, a CSS framework or a component library; the system is one stylesheet and plain modules."
+    ]
+  }
+}

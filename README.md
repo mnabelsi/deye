@@ -6,22 +6,44 @@ exposes in your own **MySQL** database, and lets you explore the full history wi
 
 Built with plain **Node.js + Express** (no build step) so it deploys as-is on **Hostinger** Node.js hosting.
 
-![Overview](docs/screenshots/overview-dark.png)
+![Home](docs/screenshots/home.png)
+
+## Where things are
+
+- **Home** – your own board of widgets (below).
+- **Explore** – history: Charts, Energy, Patterns (events and the grid forecast), Battery sizing, and every
+  current Reading.
+- **Rules** – Automations, Battery charging and Notifications.
+- **Devices** – Smart devices (eWeLink) and the Inverter's settings.
+- **Activity** – one timeline of everything that happened and everything the app did about it: grid and generator
+  changes, battery levels, rule runs, device switches and messages, filtered by kind and period.
+- **Settings** – connections, users, history import.
+
+On a phone the five areas are a tab bar at the bottom; Settings is the gear in the header.
 
 ## Features
 
-- **Live overview** – PV, home load, grid import/export, generator input, battery charge/discharge and SOC,
-  an animated power-flow diagram, today's energy totals and a zoomable day chart (browse any past day).
-  Under the diagram, a breakdown shows where solar goes (home, battery, grid), what feeds the home and the
-  battery, and whether the grid and generator are on (from their voltage) and in use or not needed.
-  A **W / A** toggle shows home, grid, generator and battery power in watts or amps (watts ÷ measured voltage).
-  The battery shows its charge with a mark at the reserve it keeps (read from the inverter's time-of-use and
-  Shutdown settings, or set in Customize), the energy pattern and work mode, and how long until the reserve or full.
-  Readings are matched automatically; admins can pick the exact reading behind each node with **Customize**.
+- **Home** – a board of widgets you choose, size and arrange: **Edit** lets you drag them (or move them with the
+  arrow keys), pick a size, remove them and add more. The layout is saved per user. On a narrow screen the battery
+  and the next grid power always come first. Widgets:
+  - **Power this week / month** – a timetable with hours across and days down, one lane each for the grid, the
+    generator and solar. Past hours are solid, the hours the grid is expected are a lighter tint, and hours it was
+    expected but never came are an outline. A red line marks now; tap a day to open it and read every time.
+  - **Battery** – its charge with a mark at the reserve it keeps (read from the inverter's time-of-use and Shutdown
+    settings, or set by hand), whether it is charging or discharging, and how long until the reserve or full.
+  - **Next grid power** – when the grid is expected, or until when it should stay, and how likely that is.
+  - **Right now** – solar, home, battery, grid and generator, and since when each source has been on or off.
+  - **Where today's power came from** – today's energy by source, including what the battery gave.
+  - **Devices** and **Rules** – switch smart devices and pause or resume rules without leaving Home.
+  - **Power today**, **Recent activity**, and **Power flow** (the animated diagram with a breakdown of where solar
+    goes and what feeds the home; a **W / A** toggle shows watts or amps).
+
+  Readings are matched automatically; admins can pick the exact reading behind each source, and name the sources,
+  under Home → Edit → **Names and readings**.
 - **Charts explorer** – pick any of the readings your inverter reports (voltages, currents, temperatures,
   per-MPPT power, BMS data, counters…), grouped and searchable by Solar / Battery / Grid / Load / Inverter / Temperature / Status.
   - Time ranges (6 h → 1 year, or custom), resolution (raw, 5 min … 1 day) and aggregation (avg / min / max).
-  - Mouse-wheel / pinch zoom, drag to pan, box zoom, range slider; zooming in automatically loads finer data.
+  - Mouse-wheel / pinch zoom, drag to pan, range slider, double-click to reset; zooming in automatically loads finer data.
   - Click a series pill to hide/show it; readings with different units are drawn as stacked, synchronised panels.
   - Line / area / step / bar styles, table view, CSV export, shareable links, and saved views per user.
 - **Energy** – daily / monthly / yearly totals of what you care about: solar, grid, generator and consumption,
@@ -32,7 +54,7 @@ Built with plain **Node.js + Express** (no build step) so it deploys as-is on **
   generator). Shows how much each size covers, how your current battery (estimated from the data) does, night use,
   hours each source had power, and solar lost because the battery was full. See [How battery sizing works](#how-battery-sizing-works).
 - **Your names for each source** – call the grid and generator what you call them (e.g. *Kadisha* and *Eshtirak*) in
-  Overview → **Customize**; every page uses those names.
+  Home → Edit → **Names and readings**; every page uses those names.
 - **Devices & readings** – every station and device (inverter, logger, meter, battery…) with all current
   values, and a log of state changes (running mode, battery status, faults…).
 - **Inverter settings** – the inverter's battery, system and time-of-use settings, read hourly both from
@@ -58,7 +80,7 @@ Built with plain **Node.js + Express** (no build step) so it deploys as-is on **
   on the inverter's readings, such as *load above 3000 W*). From the same history: the hours each source is
   usually on, how long cuts last, and how long the battery carries the home before the generator starts. It is
   worked out from the stored readings, so imported history counts and nothing extra needs to run.
-  A **prediction** widget (also on the Overview) shows when the grid is likely to be on today and tomorrow. A
+  A **prediction** (also on Home, in the timetable and the Next grid power widget) shows when the grid is likely to be on today and tomorrow. A
   rationed grid alternates between a few day schedules, so past days are grouped into **cases** ("on 14:00–18:00",
   "on 22:00–00:00"…), the order they come in is learned (alternating, every few days, by weekday, or which case
   follows which), and each possible case for today and tomorrow is listed with its chance. The page says how often
@@ -277,8 +299,8 @@ actions:
   delayed, so loads go off as soon as the condition ends.
 - **Keep devices this way** switches devices back (at most every 5 minutes) if someone changes them by hand
   while the rule holds.
-- "Grid on" and "generator on" mean exactly what the Overview shows: power is flowing through the source, or its
-  voltage (or frequency) reading says it has power. Pick the voltage readings in Overview → Customize if needed.
+- "Grid on" and "generator on" mean exactly what Home shows: power is flowing through the source, or its
+  voltage (or frequency) reading says it has power. Pick the voltage readings in Home → Edit → Names and readings if needed.
   Battery level, solar, home load and the other powers use the readings chosen there too.
 - Times are in the station's time zone. A window past midnight (22:00–06:00) works as expected, and its days are
   the days it starts on.
@@ -355,7 +377,7 @@ values; **Test** on a saved notification sends that preview.
 How it behaves:
 
 - Notifications are checked every minute with the automations (by the built-in scheduler and by the cron job), from
-  the same readings, so "grid on" means what the Overview shows. Inverter readings arrive from DeyeCloud every few
+  the same readings, so "grid on" means what Home shows. Inverter readings arrive from DeyeCloud every few
   minutes, so a change can take that long to be noticed. While the inverter's data is stale, the grid, battery and
   condition notifications wait rather than report old values; the *Inverter stops reporting* notification covers it.
 - A new or changed notification first notes how things are and then reports **changes**, so saving one doesn't
@@ -424,8 +446,8 @@ The **Battery insights** page replays every stored hour of the chosen period wit
    solar understates what a bigger battery could store. In those hours the possible output is estimated from the
    sun's position at the station's location (from DeyeCloud), this array's output in unthrottled hours and that
    day's weather.
-3. **When each source had power** comes from its voltage reading (picked automatically; override in Overview →
-   Customize). Without one, on-hours are taken from when the source delivered power, which undercounts them.
+3. **When each source had power** comes from its voltage reading (picked automatically; override in Home →
+   Edit → Names and readings). Without one, on-hours are taken from when the source delivered power, which undercounts them.
 4. **Your current battery** is estimated from how far the state of charge drops per kWh discharged; you can enter
    the real size instead.
 

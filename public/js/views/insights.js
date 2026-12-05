@@ -90,7 +90,7 @@ export async function mount(root, ctx) {
     const ids = [...new Set(ROLES.flatMap((r) => (flow[r].hidden ? [] : flow[r].parts.map((p) => p.metric.id))))];
     body.innerHTML = `<div class="card"><div class="boot" style="min-height:260px;flex-direction:column;gap:12px"><div class="spinner"></div><span class="small faint">Reading ${days} days of hourly history…</span></div></div>`;
     if (!flow.load.parts.length || !flow.solar.parts.length) {
-      body.innerHTML = `<div class="alert warn">${icon('warn')}<div class="grow">No solar or home-load readings were found for this station. Pick them in Overview → Customize.</div></div>`;
+      body.innerHTML = `<div class="alert warn">${icon('warn')}<div class="grow">No solar or home-load readings were found for this station. Pick them in Home → Edit → Names and readings.</div></div>`;
       return;
     }
     let data;
@@ -192,7 +192,7 @@ export async function mount(root, ctx) {
     }
     if (r.gridMethod === 'power' || r.generatorMethod === 'power') {
       const which = [r.gridMethod === 'power' ? names.grid : null, r.generatorMethod === 'power' ? names.generator : null].filter(Boolean).join(' and ');
-      notes.push(`<div class="alert" style="margin:0">${icon('info')}<div class="grow">No voltage reading was found for ${esc(which)}, so its on-hours are taken from when it delivered power. That undercounts them; pick the voltage reading in Overview → Customize if your inverter reports one.</div></div>`);
+      notes.push(`<div class="alert" style="margin:0">${icon('info')}<div class="grow">No voltage reading was found for ${esc(which)}, so its on-hours are taken from when it delivered power. That undercounts them; pick the voltage reading in Home → Edit → Names and readings if your inverter reports one.</div></div>`);
     }
     if (r.solar.method === 'measured') {
       notes.push(`<div class="alert" style="margin:0">${icon('info')}<div class="grow">Solar potential could not be estimated (station location or battery level missing), so measured solar is used. If your panels are throttled when the battery is full, the sizes below are too high.</div></div>`);
@@ -312,7 +312,7 @@ export async function mount(root, ctx) {
         <div class="small muted" style="margin-top:8px;display:grid;gap:6px">
           <p>Every stored hour of the period is replayed with a battery of a given size: solar feeds the home first, the battery covers any shortfall, and while an allowed source (${esc(sourceNames(station()).grid)} or ${esc(sourceNames(station()).generator)}) has power it runs the home and recharges the battery, at up to the charging limit above. Whatever is still missing would have needed the source you want to drop. The smallest size that leaves nothing missing is the answer; the period is replayed twice so the battery does not start with free charge.</p>
           <p>Your inverter throttles the panels when the battery is full and nothing can be exported, so measured solar understates what a bigger battery could store. For those hours the possible output is estimated from the sun's position at your station, this array's output in unthrottled hours and that day's weather.</p>
-          <p>When each source had power comes from its voltage reading (pick it in Overview → Customize). Charging is limited to ${esc(fmtNumber(a.cRate, 1))}C. The analysis uses hourly averages, so it does not check short peaks: make sure the inverter and battery can deliver your peak power.</p>
+          <p>When each source had power comes from its voltage reading (pick it in Home → Edit → Names and readings). Charging is limited to ${esc(fmtNumber(a.cRate, 1))}C. The analysis uses hourly averages, so it does not check short peaks: make sure the inverter and battery can deliver your peak power.</p>
         </div>
       </details>
     </div>`;
@@ -372,7 +372,7 @@ export async function mount(root, ctx) {
     };
   }
 
-  // A plain "#assumptions" link would be read as a page address and open the Overview.
+  // A plain "#assumptions" link would be read as a page address and open Home.
   $('#to-assumptions', root).onclick = () => {
     const card = $('#assumptions', root);
     if (card) card.scrollIntoView({ behavior: 'smooth' });
