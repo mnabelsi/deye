@@ -81,16 +81,12 @@ async function mountList(root, ctx) {
   let showHidden = false;
   const busy = new Set();
 
-  ctx.actions.innerHTML = `${canControl ? `<button class="btn sm" id="sync">${icon('refresh')} Sync</button>` : ''}`;
+  ctx.actions.innerHTML = `<a class="btn sm" href="#/activity?show=devices">Activity</a>${canControl ? `<button class="btn sm" id="sync">${icon('refresh')} Sync</button>` : ''}`;
   root.innerHTML = `
     <div class="stack">
       ${s.reconnectNeeded ? `<div class="alert err">${icon('warn')}<div class="grow"><b>eWeLink no longer accepts the dashboard's sign-in.</b> Devices can't be controlled and rules can't switch them until the account is reconnected${ctx.user.isAdmin ? ' in <a href="#/settings?section=ewelink">Settings</a>' : ' by an admin'}.</div></div>` : ''}
       <div class="row" id="list-head"></div>
       <div class="smart-grid" id="cards"></div>
-      <div class="card">
-        <div class="card-head"><h2>${icon('history', 'style="width:16px;height:16px;vertical-align:-3px"')} Recent activity</h2><a class="small" href="#/rules">Rules</a></div>
-        <div id="activity"></div>
-      </div>
     </div>`;
 
   function render() {
@@ -144,11 +140,6 @@ async function mountList(root, ctx) {
     </div>`;
   }
 
-  async function renderActivity() {
-    const { actions } = await api.get('/api/ewelink/actions', { limit: 30 });
-    $('#activity', root).innerHTML = actions.length ? activityTable(actions, true) : '<div class="empty small">Nothing switched from this dashboard yet.</div>';
-  }
-
   async function switchDevice(devId, body) {
     busy.add(devId);
     render();
@@ -158,7 +149,6 @@ async function mountList(root, ctx) {
       if (i >= 0) data.devices[i] = r.device;
       if (!r.ok) toast(`${r.device.name}: ${r.message}`, 'err');
       else if (r.note) toast(`${r.device.name}: ${r.note}`);
-      renderActivity().catch(() => {});
     } catch (err) {
       toast(err.message, 'err');
     } finally {
@@ -208,7 +198,6 @@ async function mountList(root, ctx) {
   }
 
   render();
-  renderActivity().catch(() => {});
   const timer = setInterval(async () => {
     if (busy.size) return;
     try {

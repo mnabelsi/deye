@@ -10,6 +10,7 @@ import { flowHtml } from '../flow-diagram.js';
 import { customizeReadings } from '../customize.js';
 import { timetableHtml, timetableKey, summary, nextGrid, todayDate, hm, span } from '../timetable.js';
 import { stateWord } from '../rule-text.js';
+import { rangeToTimes, seriesColors, viewHref, RANGE_NAME } from '../chart-view.js';
 
 const ROW = 4; // px: the board's row unit (see .dash in app.css)
 const SIZE_ORDER = ['s', 'm', 'l', 'xl'];
@@ -434,6 +435,50 @@ const WIDGETS = {
     },
   },
 
+  // A chart saved in Explore. Unlike the others there can be several: one for each saved chart,
+  // which the widget keeps a copy of (opts), so it stays when the saved chart is renamed or deleted.
+  chart: {
+    title: 'Chart',
+    desc: 'A chart you saved in Explore.',
+    sizes: ['m', 'l', 'xl'],
+    multi: true,
+    mount(body, env, w) {
+      const v = w.opts;
+      const period = RANGE_NAME[v.r] || RANGE_NAME.today;
+      body.innerHTML = `<div class="w-head"><div class="w-title">${esc(v.name)} <span class="w-period">${esc(period)}</span></div><a class="w-more" href="${esc(viewHref(v))}">Open in Explore</a></div>
+        <div class="w-chart"></div><div class="share-key" style="margin-top:10px"></div>`;
+      const el = $('.w-chart', body);
+      const chart = createTimeChart(el, { type: v.t || 'line', noSlider: true, noEndLabels: true, bare: true });
+      const hidden = v.hidden || [];
+      const isHidden = (label) => hidden.some((h) => h === label || h.startsWith(`${label} · `));
+      async function refresh() {
+        const [from, to] = rangeToTimes(v.r, v.from, v.to);
+        const data = await env.load(`chart:${v.name}`, 55000, () => api.get('/api/series', { metrics: v.m, from, to, bucket: v.b || 'auto', agg: v.a || 'avg', tz: new Date().getTimezoneOffset() }));
+        const shown = data.series.filter((x) => !isHidden(x.metric.label));
+        const meta = new Map(shown.map((x) => [x.metric.id, x.metric]));
+        const colors = seriesColors([...meta.keys()], (id) => meta.get(id).category);
+        const panels = new Map();
+        for (const x of shown) {
+          const unit = x.metric.unit || '';
+          if (!panels.has(unit)) panels.set(unit, { title: unit, unit, series: [] });
+          panels.get(unit).series.push({ id: x.metric.id, name: x.metric.label, unit, color: colors.get(x.metric.id), data: x.points });
+        }
+        const list = [...panels.values()];
+        const any = list.some((p) => p.series.some((x) => x.data.length));
+        el.style.height = list.length > 1 ? `${list.length * 170 + 20}px` : '';
+        chart.chart.resize();
+        chart.setRange([from * 1000, to * 1000]);
+        chart.setData(any ? list : []);
+        $('.share-key', body).innerHTML = !shown.length
+          ? '<span>The readings of this chart are no longer collected.</span>'
+          : !any
+            ? '<span>No readings stored for this period yet.</span>'
+            : list.map((p) => p.series.map((x) => `<span><i style="background:${x.color}"></i>${esc(x.name)}${list.length > 1 && p.unit ? ` (${esc(p.unit)})` : ''}</span>`).join('')).join('');
+      }
+      return { refresh, destroy: () => chart.dispose() };
+    },
+  },
+
   flow: {
     title: 'Power flow',
     desc: 'A diagram of where power is flowing right now, with the split by source underneath.',
@@ -468,23 +513,36 @@ export function describeEvent(e, names) {
 
 // ---------- the board ----------
 
+// What tells one widget from another: its type, or for a saved chart its name too.
+const keyOf = (w) => (w.type === 'chart' ? `chart:${w.opts.name}` : w.type);
+const titleOf = (w) => (w.type === 'chart' ? w.opts.name : WIDGETS[w.type].title);
+
 function cleanLayout(saved) {
   const list = Array.isArray(saved) ? saved : null;
   const seen = new Set();
   const out = [];
   for (const w of list || DEFAULT_LAYOUT.map(([type, size]) => ({ type, size }))) {
     const def = w && WIDGETS[w.type];
-    if (!def || seen.has(w.type)) continue;
-    seen.add(w.type);
-    out.push({ type: w.type, size: def.sizes.includes(w.size) ? w.size : def.sizes[0], opts: w.opts && typeof w.opts === 'object' ? w.opts : {} });
+    if (!def) continue;
+    const opts = w.opts && typeof w.opts === 'object' ? w.opts : {};
+    if (def.multi && !(opts.name && Array.isArray(opts.m) && opts.m.length)) continue;
+    const clean = { type: w.type, size: def.sizes.includes(w.size) ? w.size : def.sizes[0], opts };
+    if (seen.has(keyOf(clean))) continue;
+    seen.add(keyOf(clean));
+    out.push(clean);
   }
   return out;
+}
+
+/** The widgets on someone's Home as saved in their preferences (the default board if never changed). */
+export function homeWidgets(prefs) {
+  return cleanLayout(prefs && prefs.home && prefs.home.widgets);
 }
 
 export async function mount(root, ctx) {
   let live = await api.get('/api/live');
   const passwordNote = ctx.user.mustChangePassword
-    ? `<div class="alert warn">${icon('warn')}<div class="grow"><b>You are still using the default password.</b> Change it in <a href="#/settings">Settings</a>.</div></div>`
+    ? `<div class="alert warn">${icon('warn')}<div class="grow"><b>You are still using the default password.</b> Change it in <a href="#/settings-account">Settings</a>.</div></div>`
     : '';
   if (!live.stations.length) {
     const st = ctx.store.status;
@@ -530,7 +588,7 @@ export async function mount(root, ctx) {
   let layout = cleanLayout(prefs.home && prefs.home.widgets);
   let editing = false;
   let alive = true;
-  const mounted = new Map(); // type → { el, inst }
+  const mounted = new Map(); // widget key → { el, inst }
   const cache = new Map();
 
   const env = {
@@ -604,13 +662,15 @@ export async function mount(root, ctx) {
     const def = WIDGETS[w.type];
     const el = document.createElement('div');
     el.className = 'widget';
+    const title = titleOf(w);
     el.dataset.type = w.type;
+    el.dataset.key = keyOf(w);
     el.dataset.size = w.size;
-    el.innerHTML = `<section class="w-card${def.flush ? ' flush' : ''}" aria-label="${esc(def.title)}">
+    el.innerHTML = `<section class="w-card${def.flush ? ' flush' : ''}" aria-label="${esc(title)}">
       <div class="w-tools">
-        <button type="button" class="w-grip" aria-label="Move ${esc(def.title)}. Drag, or use the arrow keys." title="Drag to move">${icon('grip')}</button>
-        ${def.sizes.length > 1 ? `<label class="w-size">Size <select data-size-of aria-label="Size of ${esc(def.title)}">${SIZE_ORDER.filter((s) => def.sizes.includes(s)).map((s) => `<option value="${s}">${SIZE_NAME[s]}</option>`).join('')}</select></label>` : ''}
-        <button type="button" class="rm" data-remove aria-label="Remove ${esc(def.title)}" title="Remove">${icon('x')}</button>
+        <button type="button" class="w-grip" aria-label="Move ${esc(title)}. Drag, or use the arrow keys." title="Drag to move">${icon('grip')}</button>
+        ${def.sizes.length > 1 ? `<label class="w-size">Size <select data-size-of aria-label="Size of ${esc(title)}">${SIZE_ORDER.filter((s) => def.sizes.includes(s)).map((s) => `<option value="${s}">${SIZE_NAME[s]}</option>`).join('')}</select></label>` : ''}
+        <button type="button" class="rm" data-remove aria-label="Remove ${esc(title)}" title="Remove">${icon('x')}</button>
       </div>
       <div class="w-body"></div></section>`;
     dash.appendChild(el);
@@ -623,13 +683,13 @@ export async function mount(root, ctx) {
       console.error(err);
       inst = {};
     }
-    mounted.set(w.type, { el, inst });
+    mounted.set(keyOf(w), { el, inst });
     ro.observe(el.firstElementChild);
     return { el, inst };
   }
 
-  async function refreshOne(type) {
-    const m = mounted.get(type);
+  async function refreshOne(key) {
+    const m = mounted.get(key);
     if (!m || !m.inst.refresh) return;
     try {
       await m.inst.refresh();
@@ -699,14 +759,20 @@ export async function mount(root, ctx) {
   function openAdd() {
     const wrap = document.createElement('div');
     wrap.className = 'modal-backdrop';
-    const have = new Set(layout.map((w) => w.type));
+    const have = new Set(layout.map(keyOf));
+    // Everything that can be added: the built-in widgets, then each chart saved in Explore.
+    const views = Array.isArray(prefs.views) ? prefs.views.filter((v) => v && v.name && Array.isArray(v.m) && v.m.length) : [];
+    const choices = [
+      ...Object.entries(WIDGETS).filter(([, def]) => !def.multi).map(([type, def]) => ({ w: { type, size: def.sizes[0], opts: {} }, title: def.title, desc: def.desc })),
+      ...views.map((v) => ({ w: { type: 'chart', size: WIDGETS.chart.sizes[0], opts: { ...v } }, title: v.name, desc: `A chart you saved in Explore · ${(RANGE_NAME[v.r] || RANGE_NAME.today).toLowerCase()}` })),
+    ].sort((a, b) => have.has(keyOf(a.w)) - have.has(keyOf(b.w)));
     wrap.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-label="Add a widget">
       <h2>Add a widget</h2>
-      <div class="add-list">${Object.entries(WIDGETS)
-        .sort(([a], [b]) => have.has(a) - have.has(b))
-        .map(([type, def]) => `<button type="button" class="add-item" data-type="${type}" ${have.has(type) ? 'disabled' : ''}>
-          <span><b>${esc(def.title)}</b><small>${have.has(type) ? 'Already on your Home' : esc(def.desc)}</small></span><span class="plus">${icon(have.has(type) ? 'check' : 'plus')}</span></button>`)
+      <div class="add-list">${choices
+        .map((c, i) => `<button type="button" class="add-item" data-choice="${i}" ${have.has(keyOf(c.w)) ? 'disabled' : ''}>
+          <span><b>${esc(c.title)}</b><small>${have.has(keyOf(c.w)) ? 'Already on your Home' : esc(c.desc)}</small></span><span class="plus">${icon(have.has(keyOf(c.w)) ? 'check' : 'plus')}</span></button>`)
         .join('')}</div>
+      <p class="small muted" style="margin:0">${views.length ? 'Any chart you save in' : 'To add a chart of your own, build it in'} <a href="#/charts" data-close>Explore</a>${views.length ? ' can be added here.' : ' and save it.'}</p>
       <div class="row end"><button type="button" class="btn" data-close>Close</button></div></div>`;
     const close = () => {
       wrap.remove();
@@ -719,10 +785,10 @@ export async function mount(root, ctx) {
       if (e.target.closest('[data-close]')) return close();
       const b = e.target.closest('.add-item');
       if (!b || b.disabled) return undefined;
-      const w = { type: b.dataset.type, size: WIDGETS[b.dataset.type].sizes[0], opts: {} };
+      const w = choices[Number(b.dataset.choice)].w;
       layout.push(w);
       const { el } = addWidgetEl(w);
-      refreshOne(w.type).then(relayout);
+      refreshOne(keyOf(w)).then(relayout);
       saveLayout();
       close();
       el.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -735,19 +801,19 @@ export async function mount(root, ctx) {
 
   // ----- editing: resize, remove, move (drag or arrow keys) -----
   const syncOrder = () => {
-    const order = [...dash.children].map((el) => el.dataset.type);
-    layout.sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type));
+    const order = [...dash.children].map((el) => el.dataset.key);
+    layout.sort((a, b) => order.indexOf(keyOf(a)) - order.indexOf(keyOf(b)));
   };
   dash.addEventListener('click', (e) => {
     if (!editing) return;
     const el = e.target.closest('.widget');
     if (!el) return;
-    const w = layout.find((x) => x.type === el.dataset.type);
+    const w = layout.find((x) => keyOf(x) === el.dataset.key);
     if (e.target.closest('[data-remove]')) {
-      const m = mounted.get(w.type);
+      const m = mounted.get(keyOf(w));
       if (m.inst.destroy) m.inst.destroy();
       ro.unobserve(el.firstElementChild);
-      mounted.delete(w.type);
+      mounted.delete(keyOf(w));
       el.remove();
       layout = layout.filter((x) => x !== w);
       saveLayout();
@@ -758,7 +824,7 @@ export async function mount(root, ctx) {
     const sel = e.target.closest('[data-size-of]');
     if (!sel || !editing) return;
     const el = sel.closest('.widget');
-    const w = layout.find((x) => x.type === el.dataset.type);
+    const w = layout.find((x) => keyOf(x) === el.dataset.key);
     if (!WIDGETS[w.type].sizes.includes(sel.value)) return;
     w.size = sel.value;
     el.dataset.size = w.size;

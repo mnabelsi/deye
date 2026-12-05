@@ -53,6 +53,8 @@ function toCommand(r) {
     orderId: r.order_id,
     message: r.message,
     user: r.username,
+    // Made by the app itself (the rules), not by a signed-in person.
+    system: r.user_id === null || r.user_id === undefined,
     createdTs: r.created_ts,
     sentTs: r.sent_ts,
     doneTs: r.done_ts,

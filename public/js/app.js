@@ -7,7 +7,6 @@ import * as explorer from './views/explorer.js';
 import * as energy from './views/energy.js';
 import * as insights from './views/insights.js';
 import * as eventsView from './views/events.js';
-import * as devices from './views/devices.js';
 import * as inverterView from './views/inverter.js';
 import * as smartView from './views/smart.js';
 import * as rulesView from './views/rules.js';
@@ -30,15 +29,18 @@ const ROUTES = {
   energy: { view: energy, area: 'explore', tab: 'Energy' },
   events: { view: eventsView, area: 'explore', tab: 'Patterns' },
   insights: { view: insights, area: 'explore', tab: 'Battery sizing' },
-  devices: { view: devices, area: 'explore', tab: 'Readings' },
   rules: { view: rulesView, area: 'rules' },
   smart: { view: smartView, area: 'devices', tab: 'Smart devices' },
   inverter: { view: inverterView, area: 'devices', tab: 'Inverter' },
   activity: { view: activityView, area: 'activity' },
-  settings: { view: settingsView, area: 'settings', title: 'Settings' },
+  // Settings: what the app is connected to, the data it keeps, and the person's own account.
+  // Only admins have the first two.
+  settings: { view: settingsView, area: 'settings', title: 'Settings', tab: 'Connections', section: 'connections', admin: true },
+  'settings-data': { view: settingsView, area: 'settings', title: 'Settings', tab: 'Data', section: 'data', admin: true },
+  'settings-account': { view: settingsView, area: 'settings', title: 'Settings', tab: 'Account', section: 'account' },
 };
-// Old addresses: the three pages that became Rules.
-const ALIASES = { overview: 'home', automations: 'rules', charging: 'rules', notifications: 'rules' };
+// Old addresses: the three pages that became Rules, and the list of readings that is now part of Charts.
+const ALIASES = { overview: 'home', automations: 'rules', charging: 'rules', notifications: 'rules', devices: 'charts' };
 const areaOf = (key) => AREAS.find((a) => a.key === key);
 
 const state = {
@@ -184,7 +186,10 @@ async function refreshStatus() {
 
 async function route() {
   if (!state.user) return;
-  const { name, params } = parseHash();
+  const parsed = parseHash();
+  const params = parsed.params;
+  // Someone who is not an admin has only their own account in Settings.
+  const name = ROUTES[parsed.name].admin && !state.user.isAdmin ? 'settings-account' : parsed.name;
   const r = ROUTES[name];
   const area = areaOf(r.area);
   if (state.cleanup) {
@@ -209,14 +214,14 @@ async function route() {
   $('#page-sub').textContent = '';
   document.title = `${r.tab ? `${r.tab} · ` : ''}${title} · Deye Monitor`;
 
-  const tabs = Object.entries(ROUTES).filter(([, x]) => x.tab && x.area === r.area);
+  const tabs = Object.entries(ROUTES).filter(([, x]) => x.tab && x.area === r.area && (!x.admin || state.user.isAdmin));
   const subnav = $('#subnav');
   subnav.classList.toggle('hidden', tabs.length < 2);
   subnav.innerHTML = tabs.length < 2 ? '' : `<div class="seg">${tabs.map(([k, x]) => `<a href="#/${k}" class="${k === name ? 'active' : ''}" ${k === name ? 'aria-current="page"' : ''}>${esc(x.tab)}</a>`).join('')}</div>`;
 
   // On a phone there is no sidebar: Settings is a button in the header, and the Settings page
   // carries the appearance switch and sign-out.
-  $('#phone-actions').innerHTML = name === 'settings'
+  $('#phone-actions').innerHTML = r.area === 'settings'
     ? `<button class="btn icon head-phone" data-theme-btn></button><button class="btn head-phone" data-sign-out>Sign out</button>`
     : `<a class="btn icon head-phone" href="#/settings" title="Settings" aria-label="Settings">${icon('settings')}</a>`;
   applyThemeIcon();
@@ -234,6 +239,7 @@ async function route() {
   const current = () => visit === state.visit;
   const ctx = {
     params,
+    section: r.section,
     user: state.user,
     actions,
     setTitle: (t) => current() && ($('#page-title').textContent = t),
