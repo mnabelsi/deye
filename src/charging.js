@@ -223,6 +223,13 @@ async function applyTo(sn, managed, want, names, volts) {
       amps = ampsFor(watts, volts);
     }
     const has = ampsNow(field);
+    // A current is only changed when what it is now is known: otherwise it could never be put back.
+    if (has === null && !(held && given(held.was))) {
+      delete state.amps[field];
+      eff[k] = null;
+      lines.push(`Not charging from ${srcName(k)} yet: the inverter hasn’t reported ${AMP_LABEL[field]}, so a limit of ${Number(watts).toLocaleString('en-US')} W could not be undone afterwards. Read the settings again on the Inverter page, or take the limit off the rule.`);
+      continue;
+    }
     const entry = { was: held ? held.was : has, watts, amps, sent: held && held.amps === amps ? held.sent : null };
     state.amps[field] = entry;
     // In place: the setting shows it, or shows less after it was sent (the inverter keeps to its own limits).
@@ -289,7 +296,12 @@ async function applyTo(sn, managed, want, names, volts) {
       // charge from the grid again. The battery's max charge current also holds solar back, so it
       // goes back as soon as the generator stops charging.
       if (k === 'grid' && managed && want.grid === null) continue;
-      if (!given(held.was) || ampsNow(field) === held.was) delete state.amps[field];
+      if (!given(held.was)) {
+        // Set by an earlier version without a reading of what it was: say so instead of dropping it quietly.
+        delete state.amps[field];
+        state.left = true; // kept, so the last line of the log stays true
+        await log('error', `${AMP_LABEL[field].replace(/^t/, 'T')} was set to ${held.amps} A for a rule, and what it was before is not known, so it stays at ${given(ampsNow(field)) ? ampsNow(field) : held.amps} A. Set it on the Inverter page.`, { sn });
+      } else if (ampsNow(field) === held.was) delete state.amps[field];
       else back[field] = held.was;
     }
     if (Object.keys(back).length) {
@@ -297,7 +309,7 @@ async function applyTo(sn, managed, want, names, volts) {
     }
     if (!managed && !queued && !Object.keys(state.amps).length) {
       await saveState(sn, null);
-      await log('restore', 'No rule charges the battery now: the inverter’s settings are back as they were', { sn });
+      await log('restore', state.left ? 'No rule charges the battery now: the time of use is back as it was' : 'No rule charges the battery now: the inverter’s settings are back as they were', { sn });
       return false;
     }
   }
