@@ -11,14 +11,17 @@ Built with plain **Node.js + Express** (no build step) so it deploys as-is on **
 ## Where things are
 
 - **Home** – your own board of widgets (below).
-- **Explore** – history: Charts, Energy, Patterns (events and the grid forecast), Battery sizing, and every
-  current Reading.
+- **Explore** – history: Charts (every reading, with its latest value; any chart can be saved and put on Home),
+  Energy, Patterns (events and the grid forecast) and Battery sizing.
 - **Rules** – everything the app does by itself, each as “when this happens, do that”: switch smart devices,
   charge the battery, send WhatsApp messages, mark moments in the history.
-- **Devices** – Smart devices (eWeLink) and the Inverter's settings.
+- **Devices** – Smart devices (eWeLink) and the Inverter: its settings, the changes made to them and the states
+  it reported.
 - **Activity** – one timeline of everything that happened and everything the app did about it: grid and generator
-  changes, battery levels, rule runs, device switches and messages, filtered by kind and period.
-- **Settings** – connections (DeyeCloud, eWeLink, WhatsApp), users, history import.
+  changes, battery levels, rule runs, device switches, inverter changes and messages, filtered by kind and period.
+- **Settings** – three pages: Connections (DeyeCloud, eWeLink, WhatsApp), Data (what is collected, history
+  import, stations and devices, the collector's log, the cron job, the database) and Account (your password,
+  users). Someone who is not an admin sees only Account.
 
 On a phone the five areas are a tab bar at the bottom; Settings is the gear in the header.
 
@@ -38,6 +41,9 @@ On a phone the five areas are a tab bar at the bottom; Settings is the gear in t
   - **Devices** and **Rules** – switch smart devices and pause or resume rules without leaving Home.
   - **Power today**, **Recent activity**, and **Power flow** (the animated diagram with a breakdown of where solar
     goes and what feeds the home; a **W / A** toggle shows watts or amps).
+  - **Your own charts** – any chart you save in Explore can be added to Home as a widget (Explore → Charts →
+    *Saved charts* → **Add to Home**, or Home → Edit → **Add Widget**). It keeps its readings, period and style, and
+    follows the clock: a chart saved as "Today" always shows today.
 
   Readings are matched automatically; admins can pick the exact reading behind each source, and name the sources,
   under Home → Edit → **Names and readings**.
@@ -46,7 +52,10 @@ On a phone the five areas are a tab bar at the bottom; Settings is the gear in t
   - Time ranges (6 h → 1 year, or custom), resolution (raw, 5 min … 1 day) and aggregation (avg / min / max).
   - Mouse-wheel / pinch zoom, drag to pan, range slider, double-click to reset; zooming in automatically loads finer data.
   - Click a series pill to hide/show it; readings with different units are drawn as stacked, synchronised panels.
-  - Line / area / step / bar styles, table view, CSV export, shareable links, and saved views per user.
+  - Line / area / step / bar styles, table view, CSV export, shareable links, and saved charts per user, which can
+    also sit on Home as widgets.
+  - The list shows every reading with its latest value, including text readings (modes, statuses), which have no
+    chart. Hover a reading for its DeyeCloud key and when it was last updated.
 - **Energy** – daily / monthly / yearly totals of what you care about: solar, grid, generator and consumption,
   each source's share of supply, and self-sufficiency (battery charge/discharge and export can be switched on).
   Generator energy is worked out from its stored power readings, since DeyeCloud's daily statistics have none.
@@ -56,14 +65,15 @@ On a phone the five areas are a tab bar at the bottom; Settings is the gear in t
   hours each source had power, and solar lost because the battery was full. See [How battery sizing works](#how-battery-sizing-works).
 - **Your names for each source** – call the grid and generator what you call them (e.g. *Kadisha* and *Eshtirak*) in
   Home → Edit → **Names and readings**; every page uses those names.
-- **Devices & readings** – every station and device (inverter, logger, meter, battery…) with all current
-  values, and a log of state changes (running mode, battery status, faults…).
+- **Stations and devices** – Settings → Data lists every station and device (inverter, logger, meter, battery…)
+  with whether it is online and when it last sent readings. The states the inverter reports (running mode, battery
+  status, faults…) are logged each time they change and listed on Devices → Inverter.
 - **Inverter settings** – the inverter's battery, system and time-of-use settings, read hourly both from
   DeyeCloud's stored copy and live from the inverter (the live answer wins), with the raw answers shown for
   checking. Admins can change them: energy pattern, work mode, solar sell and power limits, Batt Low,
   charge/discharge and grid-charge currents, grid/generator charging, and time of use (days and the six
   slots). Each change is confirmed first, sent one at a time, followed until the inverter confirms it, and
-  kept in a change log.
+  kept in a change log (the latest on the Inverter page, all of them under Activity).
 - **Smart devices (eWeLink)** – connect your eWeLink account (Sonoff and other eWeLink devices) and control
   devices like in the eWeLink app: switch single and multi-channel relays, dim lights, set the power-on state,
   inching and the indicator light, or send any other setting. Each device has its readings (power, voltage,
@@ -106,8 +116,8 @@ cp .env.example .env        # then fill in DB_HOST, DB_NAME, DB_USER, DB_PASSWOR
 npm start                   # http://localhost:3000  → sign in with admin / 123456
 ```
 
-Tables are created automatically on first start. Open **Settings → DeyeCloud connection**, enter your
-credentials, press **Test connection**, then **Save connection**.
+Tables are created automatically on first start. Open **Settings → Connections → DeyeCloud**, enter your
+credentials, press **Test Connection**, then **Save Connection**.
 
 ### Try it without an inverter
 
@@ -181,16 +191,16 @@ then click **Create**. Write down the full names. Hostinger prefixes them, e.g. 
 
 ### 3. First login and DeyeCloud setup
 
-1. Sign in with **`admin` / `123456`** and change the password (Settings → *Change your password*).
+1. Sign in with **`admin` / `123456`** and change the password (Settings → Account → *Your password*).
 2. Create an application in the [DeyeCloud developer portal](https://developer.deyecloud.com/app) to get
    an **App ID** and **App Secret**.
-3. Settings → **DeyeCloud connection**:
+3. Settings → Connections → **DeyeCloud**:
    - **Data center**: *eu1* (Europe/Asia/Africa) or *us1* (Americas). Use the one your
      deyecloud.com account is registered on.
    - App ID, App Secret, and the email (or username or mobile) and password you use on deyecloud.com.
    - *Company ID* only for business (installer) accounts. Leave it empty for a personal account.
-   - **Test connection**, then **Save connection**. Stations and devices are discovered immediately.
-4. Settings → **Import history**: pick a start date (e.g. the day your system was installed) and press
+   - **Test Connection**, then **Save Connection**. Stations and devices are found straight away.
+4. Settings → Data → **Import history**: pick a start date (e.g. the day your system was installed) and press
    **Import**. History is downloaded in the background and resumes after restarts.
 
 ### 4. Add a cron job (recommended)
@@ -198,8 +208,8 @@ then click **Create**. Write down the full names. Hostinger prefixes them, e.g. 
 Shared hosting can idle Node.js apps that get no visitors, which pauses the built-in scheduler. Missed periods
 are re-imported automatically when it wakes up, but a cron job keeps collection continuous:
 
-hPanel → **Advanced → Cron Jobs** → *Custom*, every 5 minutes (`*/5 * * * *`), with the command shown on the
-Settings page, for example:
+hPanel → **Advanced → Cron Jobs** → *Custom*, every 5 minutes (`*/5 * * * *`), with the command shown under
+Settings → Data → *Cron job*, for example:
 
 ```
 wget -q -O /dev/null "https://your-domain.com/api/cron/collect?key=YOUR_KEY"
@@ -369,8 +379,8 @@ battery mode (by charge level or by voltage) can only be chosen on the inverter.
   rules say so instead of charging: choose *Use Batt %* (or Lithium) in the inverter's battery settings.
 - To see it on the inverter itself: **System Work Mode → Time of Use** shows the six slots with their *Grid
   charge* / *Gen* ticks and *Batt %*; **Battery Setting** shows *Grid Charge … A* and *Max A Charge*. In the app,
-  Devices → Inverter shows the same values as read from the inverter (**Read from inverter now** asks it again)
-  and the change log lists every change with the inverter's confirmation.
+  Devices → Inverter shows the same values as read from the inverter (**Read From the Inverter** asks it again)
+  and *Changes made from this app* lists each change with the inverter's confirmation.
 - Before changing anything the rules keep a copy of the time-of-use slots. **Pause All**, or turning off or deleting
   the last rule that charges, puts the slots back exactly as they were. A time-of-use change made on the Inverter
   page while such rules are on becomes their new starting point; a change made in the Deye app is overwritten.
@@ -505,7 +515,7 @@ page). The model is plain JavaScript in `public/js/insights-model.js` and runs i
 - **"Cannot initialise database" in Runtime Logs**: check the `DB_*` variables, and use `localhost` as host.
 - **DeyeCloud sign-in failed**: check the data center (eu1 vs us1), App ID/Secret, and that the account
   has been granted to your developer app. Business accounts may need the Company ID.
-- **No new data**: see Settings → *Collector activity* for errors, and make sure the cron job is set.
+- **No new data**: see Settings → Data → *Collector activity* for errors, and make sure the cron job is set.
 - **eWeLink: "redirect" or sign-in errors**: the redirect URL in the eWeLink developer center must be exactly the
   one shown in Settings. If your site is reached through another address, enter that address there and in Settings.
 - **Smart device command "Failed: the device didn't confirm the command"**: eWeLink only waits a moment for

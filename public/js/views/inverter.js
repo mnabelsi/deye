@@ -21,7 +21,7 @@ const SOURCES = [
   ['configSystem', 'DeyeCloud stored copy: system'],
   ['configTou', 'DeyeCloud stored copy: time of use'],
 ];
-const STATUS = {
+export const STATUS = {
   pending: ['info', 'Waiting'],
   sent: ['info', 'Sent, waiting for the inverter'],
   succeeded: ['ok', 'Confirmed'],
@@ -29,6 +29,7 @@ const STATUS = {
   failed: ['err', 'Failed'],
 };
 const isOpen = (c) => c.status === 'pending' || c.status === 'sent';
+const LOG_ROWS = 10; // the page shows the latest changes; Activity has them all
 const given = (v) => v !== undefined && v !== null && v !== '';
 const onOff = (v) => (given(v) ? ['on', 'true', '1', 'enable', 'enabled'].includes(String(v).toLowerCase()) : null);
 
@@ -61,7 +62,7 @@ function currentValues(st) {
 }
 
 // A value as people read it, for the forms' "now" hints, the confirmation and the log.
-function show(field, v, fields) {
+export function show(field, v, fields) {
   if (v === null || v === undefined) return 'unknown';
   const f = fields[field] || {};
   if (f.type === 'bool') return v ? 'On' : 'Off';
@@ -75,8 +76,8 @@ function show(field, v, fields) {
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 // What differs between two sets of time-of-use slots, one line per changed slot.
-function slotChanges(before, after) {
-  return (after || [])
+export function slotChanges(before, after) {
+  const each = (after || [])
     .map((s, k) => {
       const o = (before || [])[k] || {};
       const parts = [];
@@ -86,9 +87,11 @@ function slotChanges(before, after) {
       for (const [key, label] of [['enableGridCharge', 'grid charge'], ['enableGeneration', 'gen charge'], ['enableSell', 'sell']]) {
         if (Boolean(s[key]) !== Boolean(o[key])) parts.push(`${label} ${s[key] ? 'on' : 'off'}`);
       }
-      return parts.length ? `Slot ${k + 1}: ${parts.join(', ')}` : '';
-    })
-    .filter(Boolean);
+      return parts.join(', ');
+    });
+  // A charging rule changes every slot the same way: say it once.
+  if (each.length > 1 && each[0] && each.every((x) => x === each[0])) return [`All ${each.length} slots: ${each[0]}`];
+  return each.map((x, k) => (x ? `Slot ${k + 1}: ${x}` : '')).filter(Boolean);
 }
 
 export async function mount(root, ctx) {
@@ -103,6 +106,7 @@ export async function mount(root, ctx) {
   let sn = ctx.params.get('sn') || data.inverters[0].sn;
   if (!data.inverters.some((x) => x.sn === sn)) sn = data.inverters[0].sn;
   const dirty = new Set(); // forms with unsaved edits are not redrawn by the refresh
+  let charging = []; // what the rules are doing to each inverter's time of use
   let timer = null;
 
   const inv = () => data.inverters.find((x) => x.sn === sn);
@@ -113,11 +117,12 @@ export async function mount(root, ctx) {
       <div class="card" id="inv-head"></div>
       ${canEdit ? `<div class="alert">${icon('info')}<div class="grow small">Changes go to your inverter through DeyeCloud, one at a time; each is listed in the change log with the inverter's confirmation. Values outside what your model accepts are clamped by the inverter.</div></div>` : ''}
       <div class="grid cols-2">
-        <div class="card"><div class="card-head"><h2>${icon('battery', 'style="width:16px;height:16px;vertical-align:-3px"')} Battery</h2></div><form id="f-battery" class="stack" novalidate></form></div>
-        <div class="card"><div class="card-head"><h2>${icon('bolt', 'style="width:16px;height:16px;vertical-align:-3px"')} System</h2></div><form id="f-system" class="stack" novalidate></form></div>
+        <div class="card"><div class="card-head"><h2>Battery</h2></div><form id="f-battery" class="stack" novalidate></form></div>
+        <div class="card"><div class="card-head"><h2>System</h2></div><form id="f-system" class="stack" novalidate></form></div>
       </div>
-      <div class="card"><div class="card-head"><h2>${icon('history', 'style="width:16px;height:16px;vertical-align:-3px"')} Time of use</h2><span class="small faint" id="tou-now"></span></div><form id="f-tou" class="stack" novalidate></form></div>
-      <div class="card"><div class="card-head"><h2>Change log</h2></div><div id="log"></div></div>
+      <div class="card"><div class="card-head"><h2>Time of use</h2><span class="small faint" id="tou-now"></span></div><div id="tou-rules"></div><form id="f-tou" class="stack" novalidate></form></div>
+      <div class="card"><div class="card-head"><h2>Changes made from this app</h2><a class="small" href="#/activity?show=devices">All activity</a></div><div id="log"></div></div>
+      <div class="card"><details id="states"><summary class="card-head" style="cursor:pointer;margin:0"><h2>States the inverter reported</h2></summary><div id="states-body" style="margin-top:12px"></div></details></div>
       <div class="card"><details id="raw"><summary class="card-head" style="cursor:pointer;margin:0"><h2>What DeyeCloud reported</h2></summary><div id="raw-body" style="margin-top:12px"></div></details></div>
     </div>`;
 
@@ -132,8 +137,8 @@ export async function mount(root, ctx) {
       ? `<select id="inv-pick" class="inline-input">${data.inverters.map((x) => `<option value="${esc(x.sn)}" ${x.sn === sn ? 'selected' : ''}>${esc(x.stationName || '')} · ${esc(x.sn)}</option>`).join('')}</select>`
       : '';
     $('#inv-head', root).innerHTML = `
-      <div class="card-head"><h2>${icon('device', 'style="width:16px;height:16px;vertical-align:-3px"')} Inverter ${esc(i.sn)}</h2>${picker}
-        ${canEdit ? `<button class="btn sm" id="read-now">${icon('refresh')} Read from inverter now</button>` : ''}</div>
+      <div class="card-head"><h2>Inverter ${esc(i.sn)}</h2>${picker}
+        ${canEdit ? `<button class="btn sm" id="read-now">${icon('refresh')} Read From the Inverter</button>` : ''}</div>
       <div class="row small muted">
         <span>${esc(i.stationName || '')}${i.productId ? ` · ${esc(i.productId)}` : ''}</span>
         <span>Live read: <b>${esc(at('live'))}</b></span>
@@ -146,6 +151,7 @@ export async function mount(root, ctx) {
       $('#inv-pick', root).onchange = (e) => {
         sn = e.target.value;
         dirty.clear();
+        $('#states', root).open = false;
         renderAll(true);
       };
     }
@@ -160,7 +166,7 @@ export async function mount(root, ctx) {
   const enumSelect = (name, v, f) => `<label class="field">${esc(f.label)}
       <select name="${name}" ${disabled}>${v === null ? '<option value="">unknown</option>' : ''}${f.values.map((x) => `<option value="${x}" ${v === x ? 'selected' : ''}>${esc(LABELS[x] || x)}</option>`).join('')}</select></label>`;
   const readOnly = (label, v) => `<label class="field">${esc(label)}<input type="text" value="${esc(v)}" disabled></label>`;
-  const saveBtn = (label) => (canEdit ? `<div class="row"><button type="submit" class="btn primary">${icon('save')} ${esc(label)}</button><span class="small faint" data-dirty></span></div>` : '');
+  const saveBtn = (label) => (canEdit ? `<div class="row"><button type="submit" class="btn primary">${esc(label)}</button><span class="small faint" data-dirty></span></div>` : '');
 
   function renderBattery(force) {
     if (dirty.has('battery') && !force) return;
@@ -178,7 +184,7 @@ export async function mount(root, ctx) {
         ${onOffSelect('genCharge', cur.genCharge, fields.genCharge)}
       </div>
       <p class="small faint" style="margin:0">During an outage the battery runs down to Shutdown; with grid or generator power it keeps the time-of-use "Keep SOC". Batt Low only raises an alarm. Shutdown and capacity can only be changed on the inverter, and DeyeCloud doesn't report the generator charge switch until it has been set here.</p>
-      ${saveBtn('Save battery settings')}`;
+      ${saveBtn('Save Battery Settings')}`;
     dirty.delete('battery');
   }
 
@@ -195,7 +201,7 @@ export async function mount(root, ctx) {
         ${num('zeroExportPower', cur.zeroExportPower, fields.zeroExportPower)}
       </div>
       <p class="small faint" style="margin:0">Battery first: solar charges the battery before covering the home. Load first: solar covers the home first.</p>
-      ${saveBtn('Save system settings')}`;
+      ${saveBtn('Save System Settings')}`;
     dirty.delete('system');
   }
 
@@ -207,6 +213,12 @@ export async function mount(root, ctx) {
     const slots = cur.touSlots.length === 6 ? cur.touSlots : Array.from({ length: 6 }, (_, k) => cur.touSlots[k] || { time: '', power: 0, soc: 30, enableGridCharge: false, enableGeneration: false, enableSell: false });
     const now = touSlot({ touAction: 'on', timeUseSettingItems: slots }, Date.now(), i.timezone);
     $('#tou-now', root).textContent = now && sw && sw.on ? `Now in the ${now.from}–${now.to} slot · keeps ${now.soc}%` : '';
+    // While rules charge the battery they own the slots' level and charge ticks: a change saved
+    // here is kept as what the slots go back to, but the rules set theirs again within a minute.
+    const held = charging.find((c) => c.sn === i.sn && c.managed);
+    $('#tou-rules', root).innerHTML = held
+      ? `<div class="alert" style="margin:0 0 14px">${icon('info')}<div class="grow small"><b>Rules are setting these slots.</b> A rule that charges the battery sets the level and the Grid charge and Gen charge ticks of all six slots. What you save here becomes what the slots go back to when the rules let go; until then the rules set their own level and ticks again within a minute. To change what the battery charges to, change the rule in <a href="#/rules">Rules</a>.</div></div>`
+      : '';
     const box = (k, name, v) => `<input type="checkbox" name="${name}${k}" ${v ? 'checked' : ''} ${disabled}>`;
     $('#f-tou', root).innerHTML = `
       <div class="row">
@@ -225,7 +237,7 @@ export async function mount(root, ctx) {
           <td>${box(k, 'grid', x.enableGridCharge)}</td><td>${box(k, 'gen', x.enableGeneration)}</td><td>${box(k, 'sell', x.enableSell)}</td>
         </tr>`).join('')}</tbody></table></div>
       <p class="small faint" style="margin:0">Each slot runs from its start time to the next slot's. "Keep SOC" is the charge the battery holds while the grid or generator can take over; with Grid or Gen charge ticked it also charges up to it. Start times go in 5-minute steps.</p>
-      ${saveBtn('Save time of use')}`;
+      ${saveBtn('Save Time of Use')}`;
     dirty.delete('tou');
   }
 
@@ -280,7 +292,7 @@ export async function mount(root, ctx) {
     });
     const ok = await modal({
       title: 'Change inverter settings?',
-      submitLabel: `Send ${names.length} change${names.length > 1 ? 's' : ''}`,
+      submitLabel: `Send ${names.length} Change${names.length > 1 ? 's' : ''}`,
       body: `<p class="muted" style="margin:0">These go to inverter ${esc(sn)} now, one at a time:</p><ul class="change-list">${rows.join('')}</ul>`,
     });
     if (!ok) return;
@@ -320,7 +332,8 @@ export async function mount(root, ctx) {
 
   // ---------- log and raw answers ----------
   function renderLog() {
-    const cmds = inv().commands;
+    const all = inv().commands;
+    const cmds = all.slice(0, LOG_ROWS);
     $('#log', root).innerHTML = cmds.length
       ? `<div class="table-wrap"><table class="table"><thead><tr><th>When</th><th>By</th><th>Setting</th><th>Change</th><th>Status</th></tr></thead><tbody>
         ${cmds.map((c) => {
@@ -328,9 +341,29 @@ export async function mount(root, ctx) {
           return `<tr><td class="nowrap">${esc(fmtTime(c.createdTs, { dateStyle: 'short', timeStyle: 'short' }))}</td><td>${esc(c.user || '')}</td><td>${esc(c.label)}</td>
             <td>${c.field === 'touSlots' && c.oldValue ? esc(slotChanges(c.oldValue, c.newValue).join('; ') || 'no change') : `${esc(show(c.field, c.oldValue, fields))} → <b>${esc(show(c.field, c.newValue, fields))}</b>`}</td>
             <td><span class="badge ${cls}">${esc(label)}</span>${c.message ? `<div class="small faint">${esc(c.message)}</div>` : ''}</td></tr>`;
-        }).join('')}</tbody></table></div>`
-      : '<p class="small faint">No changes made from this app yet.</p>';
+        }).join('')}</tbody></table></div>${all.length > cmds.length ? `<p class="small muted" style="margin:12px 0 0">These are the latest ${cmds.length}. Earlier ones are in <a href="#/activity?show=devices">Activity</a>.</p>` : ''}`
+      : '<p class="small muted" style="margin:0">Nothing has been changed from this app yet.</p>';
   }
+
+  // Text readings (running state, battery status, faults) as the inverter and its station
+  // reported them. Loaded when the section is opened.
+  async function loadStates() {
+    const body = $('#states-body', root);
+    body.innerHTML = '<div class="spinner sm"></div>';
+    const i = inv();
+    try {
+      const lists = await Promise.all([i.sn, i.stationId].filter(Boolean).map((id) => api.get('/api/events', { sourceId: id })));
+      const events = lists.flatMap((x) => x.events).sort((a, b) => b.ts - a.ts);
+      body.innerHTML = events.length
+        ? `<p class="small faint" style="margin-top:0">Modes, statuses and faults are stored each time they change. These are the last 7 days.</p>
+          <div class="table-wrap" style="max-height:360px"><table class="table"><thead><tr><th>When</th><th>Reading</th><th>Became</th></tr></thead>
+          <tbody>${events.map((e) => `<tr><td class="nowrap small">${esc(fmtTime(e.ts, { dateStyle: 'short', timeStyle: 'short' }))}</td><td>${esc(e.label)}</td><td><b>${esc(e.value)}</b></td></tr>`).join('')}</tbody></table></div>`
+        : '<p class="small muted" style="margin:0">No state has changed in the last 7 days.</p>';
+    } catch (err) {
+      body.innerHTML = `<p class="small muted" style="margin:0">Could not load them. ${esc(err.message)}</p>`;
+    }
+  }
+  $('#states', root).addEventListener('toggle', (e) => e.target.open && loadStates());
 
   function renderRaw() {
     const st = inv().settings || {};
@@ -352,7 +385,7 @@ export async function mount(root, ctx) {
 
   // While changes are on their way, refresh every few seconds (forms with edits are left alone).
   async function refresh(force) {
-    data = await api.get('/api/inverter');
+    [data, charging] = await Promise.all([api.get('/api/inverter'), api.get('/api/rules').then((r) => r.inverters || []).catch(() => [])]);
     if (!inv()) sn = data.inverters[0].sn;
     renderAll(force);
     clearTimeout(timer);
@@ -371,7 +404,7 @@ export async function mount(root, ctx) {
     } catch (err) {
       toast(err.message, 'err');
       btn.disabled = false;
-      btn.innerHTML = `${icon('refresh')} Read from inverter now`;
+      btn.innerHTML = `${icon('refresh')} Read From the Inverter`;
     }
   }
 

@@ -4,11 +4,13 @@
 import { api } from '../api.js';
 import { $, $$, esc, icon } from '../util.js';
 import { describeEvent } from './home.js';
+import { show, slotChanges, STATUS } from './inverter.js';
 
 const PERIODS = [['1', 'Today'], ['7', '7 days'], ['30', '30 days']];
 const FILTERS = [['all', 'Everything'], ['power', 'Power'], ['rules', 'Rules'], ['devices', 'Devices'], ['messages', 'Messages']];
 const RUN_PHASE = { start: 'ran', end: 'ended', enforce: 'put its devices back', test: 'was run by hand' };
 const RUN_TROUBLE = { partial: ', but part of it failed', failed: ', but it failed' };
+const BY_RULES = ['Rules', 'Charging rules'];
 const MSG_STATUS = { sent: 'Message sent', partial: 'Message partly sent', failed: 'Message not sent', pending: 'Message sending', held: 'Message held for quiet hours', skipped: 'Message not sent' };
 
 // A rule run stores why it ran as lines marked with a tick, a cross or a question mark. Here they
@@ -32,6 +34,7 @@ const settled = async (p) => {
 
 export async function mount(root, ctx) {
   const st = { days: '7', filter: 'all', items: [], timeZone: undefined, loading: false };
+  if (FILTERS.some(([k]) => k === ctx.params.get('show'))) st.filter = ctx.params.get('show');
   try {
     const saved = localStorage.getItem('deye-activity-days');
     if (PERIODS.some(([k]) => k === saved)) st.days = saved;
@@ -55,11 +58,12 @@ export async function mount(root, ctx) {
     try {
       stationId = localStorage.getItem('deye-station');
     } catch {}
-    const [power, rules, actions, notes] = await Promise.all([
+    const [power, rules, actions, notes, inverters] = await Promise.all([
       settled(api.get('/api/event-log', { station: stationId, from, to: now })),
       settled(api.get('/api/rules', { runs: 500 })),
       settled(api.get('/api/ewelink/actions', { limit: 500 })),
       ctx.user.isAdmin ? settled(api.get('/api/notifications', { log: 500 })) : null,
+      settled(api.get('/api/inverter')),
     ]);
     const items = [];
     if (power) {
@@ -81,6 +85,18 @@ export async function mount(root, ctx) {
       const who = a.automation ? `by the rule “${a.automation}”` : a.user ? `by ${a.user}` : a.source ? `from ${a.source}` : '';
       items.push({ ts: a.ts, group: 'devices', dot: a.status === 'ok' ? '' : 'bad', text: `${a.device}: ${a.summary}${a.status === 'ok' ? '' : ' (failed)'}`, detail: [who, a.message].filter(Boolean).join(' · '), href: `#/smart?id=${encodeURIComponent(a.deviceId)}` });
     }
+    // Inverter settings changed from this app, by a person or by the rules.
+    for (const i of (inverters && inverters.inverters) || []) {
+      const many = inverters.inverters.length > 1;
+      for (const c of i.commands) {
+        const bad = c.status === 'failed';
+        // What the rules changed to charge the battery is already told by their own rows
+        // ("Battery charging"); only a change of theirs that failed is worth a second row.
+        if (!bad && c.system && BY_RULES.includes(c.user)) continue;
+        const change = c.field === 'touSlots' && c.oldValue ? slotChanges(c.oldValue, c.newValue).join('; ') || 'no change' : `${show(c.field, c.oldValue, inverters.fields)} → ${show(c.field, c.newValue, inverters.fields)}`;
+        items.push({ ts: c.createdTs, group: 'devices', dot: bad ? 'bad' : '', text: `Inverter${many ? ` ${i.sn}` : ''}: ${c.label} changed${bad ? ' (failed)' : ''}`, detail: [change, c.user ? `by ${c.user}` : '', (STATUS[c.status] || ['', c.status])[1], c.message].filter(Boolean).join(' · '), href: `#/inverter?sn=${encodeURIComponent(i.sn)}` });
+      }
+    }
     for (const n of (notes && notes.log) || []) {
       const bad = n.status === 'failed';
       const to = n.to && n.to.length ? ` to ${n.to.join(', ')}` : '';
@@ -96,7 +112,7 @@ export async function mount(root, ctx) {
     const list = st.items.filter((x) => st.filter === 'all' || x.group === st.filter);
     if (!list.length) {
       const what = st.filter === 'all' ? 'Nothing happened' : `No ${FILTERS.find(([k]) => k === st.filter)[1].toLowerCase()} activity`;
-      $('#list', root).innerHTML = `<div class="empty">${icon('clock')}<h3>${what} in this period</h3><p>Grid and generator changes, battery levels, rule runs, device switches and messages appear here as they happen.</p></div>`;
+      $('#list', root).innerHTML = `<div class="empty">${icon('clock')}<h3>${what} in this period</h3><p>Grid and generator changes, battery levels, rule runs, device switches, inverter changes and messages appear here as they happen.</p></div>`;
       return;
     }
     const opt = { timeZone: st.timeZone || undefined };

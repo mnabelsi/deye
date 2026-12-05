@@ -522,6 +522,16 @@ In edit mode each card gains a tool strip across its top (a Control Fill capsule
 - **Adding:** a row of default capsule buttons with a plus ("Switch a Device", "Charge the Battery", "Send a Message", "Mark It in the History"); a button is left out when the rule's When doesn't allow it. "Run Now" sits in the head of the card whose actions it runs.
 - **Ideas:** new rules can start from a grid of Control Fill tiles (14px radius), each a bold title and one grey sentence.
 
+### Saved charts and their widgets
+- **Saved chart row:** a grouped list row in the Charts page's "Saved charts" card: the chart's name (15px/600) over "4 readings · Today" opens it; at the right "Add to Home" (a default capsule) or the quiet words "On Home", then Delete in Failure Red.
+- **Chart widget:** a saved chart on Home is a widget like the built-in ones: its name as the widget Label with the period after it in Tertiary Grey, "Open in Explore" at the right, the chart (260px; 170px per panel when the readings have different units), and a key of dots and names underneath. It keeps a copy of the chart, so it stays when the saved chart is deleted.
+- **Readings list:** every reading is in the Charts list with its latest value. A text reading has no checkbox and is set in Secondary Grey, because it cannot be drawn.
+
+### Settings
+- Settings is three pages under the title, as a segmented control: **Connections**, **Data**, **Account**. Each card is one thing with one job and its own Save. Someone who is not an admin gets only Account, without the control.
+- Lists of things (stations and devices, users) are grouped list rows whose second line wraps on a narrow screen instead of being cut. Logs (collector activity, inverter changes) are tables.
+- A card that opens (the inverter's reported states, DeyeCloud's raw answers) has its heading as the summary with a small grey arrow after it.
+
 ## Do's and Don'ts
 
 ### Do:

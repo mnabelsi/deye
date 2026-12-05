@@ -34,7 +34,7 @@ export async function customizeReadings(s) {
     title: 'Names and readings',
     submitLabel: 'Save',
     body: `<div class="grid cols-2" style="gap:12px">${nameField('grid', 'Kadisha')}${nameField('generator', 'Eshtirak')}</div>${reserveField}
-      <p class="small muted" style="margin:0">Pick the reading that feeds each part. Names and live values are listed under Explore, Readings (search “gen” or “grid”).</p>${body}`,
+      <p class="small muted" style="margin:0">Pick the reading that feeds each part. Every reading is listed with its live value in Explore, Charts (search “gen” or “grid”).</p>${body}`,
   });
   if (!res) return false;
   const out = {};

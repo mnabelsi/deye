@@ -457,6 +457,14 @@ table.table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .picker-item .pi-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
 .picker-item .pi-value { font-size: 13px; color: var(--text-2); white-space: nowrap; }
 .picker-item .swatch { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+/* A text reading: listed with its value, but it can't be picked for a chart. */
+.picker-item.is-text { cursor: default; padding-left: 33px; color: var(--text-2); }
+.picker-item.is-text:hover { background: none; }
+/* A saved chart: its name opens it; Add to Home and Delete sit at the right. */
+.view-row .view-open { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.view-row .view-open .g-name { display: block; font-weight: 600; }
+.view-row .view-open:hover .g-name { color: var(--link); }
+.view-row .view-open:focus-visible { border-radius: 6px; }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; }
 .chip {
   border: 0; background: var(--fill); color: var(--text);
@@ -477,12 +485,6 @@ table.table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .series-pill .x svg { display: block; width: 12px; height: 12px; stroke-width: 2.4; }
 
 /* ---------- Devices ---------- */
-.device-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
-.device-card { cursor: pointer; transition: border-color 0.15s; padding: 14px 16px; }
-.device-card:hover { border-color: var(--border-strong); }
-.device-card.active { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
-.device-card .dc-top { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
-.device-card .dc-sn { font-weight: 600; font-family: var(--mono); font-size: 13px; }
 
 /* ---------- Sign in ---------- */
 .login-wrap { min-height: 100dvh; display: grid; place-items: center; padding: 32px 20px; }
@@ -549,10 +551,11 @@ table.table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .change-list ul { margin: 4px 0 0; padding-left: 18px; color: var(--text-2); }
 .raw-src + .raw-src { margin-top: 12px; }
 .raw-json { margin: 6px 0 0; padding: 10px 12px; max-height: 260px; overflow: auto; font-size: 12px; line-height: 1.45; background: var(--fill); border-radius: var(--radius-sm); }
-details#raw > summary { list-style: none; }
-details#raw > summary::-webkit-details-marker { display: none; }
-details#raw > summary h2::after { content: ' ▸'; color: var(--text-3); }
-details#raw[open] > summary h2::after { content: ' ▾'; }
+/* A card that opens: the heading is the summary, with a small arrow after it. */
+.card > details > summary { list-style: none; }
+.card > details > summary::-webkit-details-marker { display: none; }
+.card > details > summary h2::after { content: ' ▸'; color: var(--text-3); }
+.card > details[open] > summary h2::after { content: ' ▾'; }
 
 /* ---------- Switches and smart devices ---------- */
 .toggle {
@@ -778,6 +781,7 @@ p.edit-wide { display: block; margin: 0; }
 .w-head h2 { font-size: 20px; }
 .w-head .w-title { flex: 1; }
 .w-head .w-more { font-size: 13px; }
+.w-title .w-period { font-weight: 400; color: var(--text-3); margin-left: 6px; }
 .w-note { font-size: 13px; color: var(--text-2); margin: 12px 0 0; }
 .w-note b { color: var(--text); font-weight: 600; }
 .w-empty { color: var(--text-2); font-size: 14px; padding: 10px 0 2px; margin: 0; }
@@ -814,6 +818,11 @@ p.edit-wide { display: block; margin: 0; }
 .g-row .toggle { margin-left: auto; }
 .g-row .g-text { min-width: 0; flex: 1; }
 .g-row .g-text small { display: block; color: var(--text-2); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.g-row .g-text > .g-name { display: block; }
+/* Rows whose second line is worth reading in full: it wraps instead of being cut. */
+.g-row.wrap { flex-wrap: wrap; row-gap: 6px; }
+.g-row.wrap .g-text { flex-basis: 200px; }
+.g-row.wrap .g-text small { white-space: normal; }
 .g-time { color: var(--text-2); font-size: 13px; width: 44px; flex-shrink: 0; }
 
 /* share bar */
