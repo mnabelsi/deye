@@ -29,7 +29,7 @@ export async function mountEwelinkSettings(card, ctx) {
     <ol class="small muted steps">
       <li>In the <a href="https://dev.ewelink.cc" target="_blank" rel="noopener">eWeLink developer center</a>, create an app (OAuth 2.0) and set its <b>redirect URL</b> to the address below.</li>
       <li>Enter the app's App ID and App Secret here and save.</li>
-      <li>Press <b>Connect eWeLink account</b> and sign in with the account your devices are in.</li>
+      <li>Press <b>Connect eWeLink Account</b> and sign in with the account your devices are in.</li>
     </ol>
     <form id="ew-form" class="stack" autocomplete="off" novalidate>
       <label class="field"><span>Redirect URL <span class="hint">enter exactly this in the developer center; change it here only if your site has another address</span></span>
@@ -48,7 +48,7 @@ export async function mountEwelinkSettings(card, ctx) {
       <label class="check"><input type="checkbox" name="powerReports"> Keep power-metering plugs reporting power, voltage and current (as the eWeLink app does while a device page is open)</label>
       <div class="row">
         <button type="submit" class="btn">Save</button>
-        <button type="button" class="btn primary" id="ew-connect">Connect eWeLink Account</button>
+        <button type="button" class="btn" id="ew-connect">Connect eWeLink Account</button>
         <button type="button" class="btn" id="ew-sync">Sync Now</button>
         <button type="button" class="btn ghost danger" id="ew-disconnect">Disconnect</button>
       </div>
@@ -82,6 +82,8 @@ export async function mountEwelinkSettings(card, ctx) {
           : '<span class="badge">Not set up</span>';
     $('#ew-connect', card).textContent = `${s.connected ? 'Reconnect' : 'Connect'} eWeLink Account`;
     $('#ew-connect', card).disabled = !s.configured;
+    // Filled only while connecting is the next thing to do.
+    $('#ew-connect', card).classList.toggle('primary', Boolean(s.configured && (!s.connected || s.reconnectNeeded)));
     $('#ew-sync', card).disabled = !s.connected;
     $('#ew-disconnect', card).classList.toggle('hidden', !s.connected);
     const u = s.usage || { calls: 0, quota: 50000 };

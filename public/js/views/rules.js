@@ -148,7 +148,11 @@ function mountList(root, ctx, env) {
     if (s.gridCharge) from.push(inv.names.grid);
     if (s.genCharge) from.push(inv.names.generator);
     if (!from.length) return { dot: '', text: `Only solar is charging the battery: ${inv.names.grid} and ${inv.names.generator} are not` };
-    return { dot: 'ok', text: `Charging from ${from.join(' and ')} up to ${s.soc}%` };
+    const who = from.join(' and ');
+    const target = Number(s.soc);
+    if (inv.soc !== null && inv.soc !== undefined && Number.isFinite(target) && inv.soc >= target)
+      return { dot: '', text: `The battery is at ${Math.round(inv.soc)}%, ${Math.round(inv.soc) > target ? 'above' : 'at'} the ${target}% that ${who} charge${from.length > 1 ? '' : 's'} it to` };
+    return { dot: 'ok', text: `Set to charge from ${who} up to ${s.soc}%` };
   }
 
   function renderBattery() {
@@ -158,12 +162,14 @@ function mountList(root, ctx, env) {
       .map((inv) => {
         const n = chargingNow(inv);
         const bad = inv.setup.checks.filter((c) => c.ok !== true);
+        const wrong = bad.filter((c) => c.ok === false).length;
+        const headline = wrong > 1 ? `${wrong} inverter settings stop rules from charging the battery.` : wrong ? 'One inverter setting stops rules from charging the battery.' : bad.length > 1 ? 'Some inverter settings could not be read, so they are not confirmed.' : 'One inverter setting could not be read, so it is not confirmed.';
         return `<div class="card">
           <div class="w-title">Battery charging${data.inverters.length > 1 ? ` · ${esc(inv.stationName || inv.sn)}` : ''}</div>
           <div class="row charge-now"><span class="dot ${n.dot}"></span><b>${esc(n.text)}</b></div>
           ${inv.note ? `<p class="small muted" style="margin:6px 0 0">${esc(inv.note)}${inv.noteTs ? ` <span class="faint">(${esc(fmtAgo(inv.noteTs))})</span>` : ''}</p>` : ''}
           ${inv.pending.length ? `<p class="small" style="margin:6px 0 0"><span class="badge warn">Sending</span> ${esc(inv.pending.map((p) => p.label).join(', '))}</p>` : ''}
-          ${bad.length ? `<div class="alert warn" style="margin:14px 0 0">${icon('warn')}<div class="grow"><b>The inverter needs a few settings before rules can charge the battery.</b>
+          ${bad.length ? `<div class="alert ${wrong ? 'warn' : ''}" style="margin:14px 0 0">${icon(wrong ? 'warn' : 'info')}<div class="grow"><b>${headline}</b>
             <ul class="check-lines">${inv.setup.checks.map((c) => `<li><span class="dot ${c.ok === true ? 'ok' : c.ok === false ? 'err' : 'warn'}"></span>${esc(c.text)}</li>`).join('')}</ul></div>
             ${canEdit && inv.setup.fix ? `<button class="btn sm" data-prepare="${esc(inv.sn)}">Prepare the Inverter</button>` : ''}</div>` : ''}
         </div>`;
@@ -173,9 +179,14 @@ function mountList(root, ctx, env) {
 
   function renderIdeas() {
     if (!canEdit) return;
-    $('#ideas', root).innerHTML = `<div class="card"><div class="w-title">Start from an idea</div><div class="grid templates">${ideas(env)
+    const tiles = `<div class="grid templates">${ideas(env)
       .map((t) => `<a class="template" href="#/rules?new=${t.key}"><b>${esc(t.title)}</b><span class="small muted">${esc(t.text)}</span></a>`)
-      .join('')}</div></div>`;
+      .join('')}</div>`;
+    // Once there are rules, the list is what the page is for: the ideas fold away under it.
+    const was = $('#ideas details', root);
+    $('#ideas', root).innerHTML = data.rules.length
+      ? `<div class="card"><details ${was && was.open ? 'open' : ''}><summary class="card-head" style="cursor:pointer;margin:0"><h2>Start from an idea</h2></summary><div style="margin-top:12px">${tiles}</div></details></div>`
+      : `<div class="card"><div class="w-title">Start from an idea</div>${tiles}</div>`;
   }
 
   function renderAll() {

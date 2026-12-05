@@ -552,7 +552,7 @@ export async function mount(root, ctx) {
         <h3>No readings yet</h3>
         <p>${st && st.configured ? 'Your DeyeCloud connection is set up. The first collection runs within a few minutes.' : 'Connect your DeyeCloud account and this page fills with what your system is doing.'}</p>
         <div class="row" style="justify-content:center;margin-top:14px">
-          ${st && st.configured ? `<button class="btn primary" id="collect-now">Collect now</button>` : ''}
+          ${st && st.configured ? `<button class="btn primary" id="collect-now">Collect Now</button>` : ''}
           <a class="btn ${st && st.configured ? '' : 'primary'}" href="#/settings">Open Settings</a>
         </div>
       </div>`;
@@ -724,7 +724,7 @@ export async function mount(root, ctx) {
       ? `<select id="station-select" aria-label="System">${live.stations.map((s) => `<option value="${esc(s.id)}" ${s.id === env.stationId ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>`
       : '';
     ctx.actions.innerHTML = editing
-      ? `${ctx.user.isAdmin ? '<button class="btn" id="names">Names and readings</button>' : ''}<button class="btn" id="add">Add Widget</button><button class="btn primary" id="done">Done</button>`
+      ? `${ctx.user.isAdmin ? '<button class="btn" id="names">Names and Readings</button>' : ''}<button class="btn" id="add">Add Widget</button><button class="btn primary" id="done">Done</button>`
       : `${pick}<button class="btn" id="edit">Edit</button>${layout.length ? '' : '<button class="btn primary" id="add">Add Widget</button>'}`;
   }
   function setEditing(on) {

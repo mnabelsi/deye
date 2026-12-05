@@ -2,7 +2,7 @@
 // history import, the collector's health, the database) and Account (your password, the users).
 // The first two are for admins; app.js sends everyone else to Account.
 import { api } from '../api.js';
-import { $, esc, icon, toast, modal, confirmDialog, fmtTime, fmtAgo, localDateStr } from '../util.js';
+import { $, esc, icon, toast, modal, confirmDialog, fmtTime, fmtAgo, localDateStr, primaryWhenEdited } from '../util.js';
 import { mountEwelinkSettings } from './ewelink-settings.js';
 import { mountWhatsappSettings } from './whatsapp-settings.js';
 
@@ -63,12 +63,12 @@ async function mountConnections(root, ctx, passwordNote) {
             <label class="field" data-login="username">Username<input type="text" name="username" spellcheck="false"></label>
             <label class="field" data-login="mobile">Mobile<input type="text" name="mobile" spellcheck="false"></label>
             <label class="field" data-login="mobile">Country code<input type="text" name="countryCode" placeholder="e.g. 961"></label>
-            <label class="field"><span>DeyeCloud password <span class="hint" id="pw-hint"></span></span><input type="password" name="password" autocomplete="new-password" placeholder="••••••••"></label>
+            <label class="field"><span>Password <span class="hint" id="pw-hint"></span></span><input type="password" name="password" autocomplete="new-password" placeholder="••••••••"></label>
             <label class="field"><span>Company ID <span class="hint">business accounts only</span></span><input type="text" name="companyId" placeholder="leave empty for personal"></label>
           </div>
           <p class="small faint">Your DeyeCloud password is stored only as the SHA-256 hash the API asks for. Secrets are never sent back to the browser.</p>
           <div class="row">
-            <button type="submit" class="btn primary">Save Connection</button>
+            <button type="submit" class="btn">Save Connection</button>
             <button type="button" class="btn" id="test-btn">Test Connection</button>
             <span id="test-result" class="small"></span>
           </div>
@@ -120,11 +120,13 @@ async function mountConnections(root, ctx, passwordNote) {
     companyId: form.companyId.value.trim(),
   });
 
+  const deyeSaved = primaryWhenEdited(form);
   form.onsubmit = async (e) => {
     e.preventDefault();
     try {
       settings = await api.put('/api/settings', { deye: payload() });
       fill();
+      deyeSaved();
       toast('Connection saved. Collecting readings…', 'ok');
       api.post('/api/collector/run', { discover: true }).then(() => {
         ctx.store.sources(true);
@@ -182,7 +184,7 @@ async function mountData(root, ctx, passwordNote) {
             </div>
             <label class="check"><input type="checkbox" name="autoGapFill"> Import missed periods from DeyeCloud's history by itself, for example after the app was asleep</label>
             <div class="row">
-              <button class="btn primary" type="submit">Save</button>
+              <button class="btn" type="submit">Save</button>
               <button class="btn" type="button" id="run-now">Collect Now</button>
               <button class="btn" type="button" id="discover">Find Devices Again</button>
             </div>
@@ -195,14 +197,14 @@ async function mountData(root, ctx, passwordNote) {
           <form id="backfill-form" class="row" novalidate>
             <label class="field" style="flex:1">From<input type="date" name="from" required></label>
             <label class="field" style="flex:1">To<input type="date" name="to" required></label>
-            <button class="btn primary" type="submit" style="align-self:flex-end">Import</button>
+            <button class="btn" type="submit" style="align-self:flex-end">Import</button>
           </form>
           <div id="backfill-status" style="margin-top:14px"></div>
         </div>
       </div>
 
       <div class="card flush">
-        <div class="card-head" style="padding:12px 22px 4px"><h2>Stations and devices</h2><span class="small muted" id="db-count"></span></div>
+        <div class="card-head"><h2>Stations and devices</h2><span class="small muted" id="db-count"></span></div>
         <div class="g-list" id="sources"></div>
       </div>
 
@@ -239,6 +241,7 @@ async function mountData(root, ctx, passwordNote) {
     $('#cron-cmd', root).textContent = `wget -q -O /dev/null "${settings.cronUrl}"`;
   }
 
+  const collectSaved = primaryWhenEdited($('#collect-form', root));
   $('#collect-form', root).onsubmit = async (e) => {
     e.preventDefault();
     const f = e.target;
@@ -254,6 +257,7 @@ async function mountData(root, ctx, passwordNote) {
         },
       });
       fill();
+      collectSaved();
       toast('Collection settings saved', 'ok');
     } catch (err) {
       toast(err.message, 'err');
@@ -408,7 +412,7 @@ async function mountAccount(root, ctx, passwordNote) {
           </form>
         </div>
         ${isAdmin ? `<div class="card flush">
-          <div class="card-head" style="padding:12px 22px 4px"><h2>Users</h2><button class="btn sm" id="add-user">${icon('plus')} Add User</button></div>
+          <div class="card-head"><h2>Users</h2><button class="btn sm" id="add-user">${icon('plus')} Add User</button></div>
           <div class="g-list" id="users"></div>
           <p class="small muted" style="margin:0;padding:10px 22px 12px">An admin can change settings, rules and users. A viewer can look at everything and change nothing.</p>
         </div>` : ''}

@@ -166,7 +166,7 @@ export async function mount(root, ctx) {
   const enumSelect = (name, v, f) => `<label class="field">${esc(f.label)}
       <select name="${name}" ${disabled}>${v === null ? '<option value="">unknown</option>' : ''}${f.values.map((x) => `<option value="${x}" ${v === x ? 'selected' : ''}>${esc(LABELS[x] || x)}</option>`).join('')}</select></label>`;
   const readOnly = (label, v) => `<label class="field">${esc(label)}<input type="text" value="${esc(v)}" disabled></label>`;
-  const saveBtn = (label) => (canEdit ? `<div class="row"><button type="submit" class="btn primary">${esc(label)}</button><span class="small faint" data-dirty></span></div>` : '');
+  const saveBtn = (label) => (canEdit ? `<div class="row"><button type="submit" class="btn">${esc(label)}</button><span class="small faint" data-dirty></span></div>` : '');
 
   function renderBattery(force) {
     if (dirty.has('battery') && !force) return;
@@ -229,12 +229,12 @@ export async function mount(root, ctx) {
       <div class="table-wrap"><table class="table tou-table">
         <thead><tr><th>Slot</th><th>From</th><th>Until</th><th class="num">Power (W)</th><th class="num">Keep SOC (%)</th><th>Grid charge</th><th>Gen charge</th><th>Sell</th></tr></thead>
         <tbody>${slots.map((x, k) => `<tr class="${now && sw && sw.on && now.from === x.time ? 'tou-now' : ''}" data-voltage="${given(x.voltage) ? esc(x.voltage) : ''}">
-          <td>${k + 1}</td>
-          <td><input type="time" name="time${k}" step="300" value="${esc(x.time)}" ${disabled}></td>
-          <td class="faint">${esc(slots[(k + 1) % 6].time)}</td>
-          <td class="num"><input type="number" name="power${k}" min="0" max="100000" step="100" value="${esc(x.power)}" ${disabled}></td>
-          <td class="num"><input type="number" name="soc${k}" min="5" max="100" step="1" value="${esc(x.soc)}" ${disabled}></td>
-          <td>${box(k, 'grid', x.enableGridCharge)}</td><td>${box(k, 'gen', x.enableGeneration)}</td><td>${box(k, 'sell', x.enableSell)}</td>
+          <td data-l="Slot">${k + 1}</td>
+          <td data-l="From"><input type="time" name="time${k}" step="300" value="${esc(x.time)}" ${disabled}></td>
+          <td class="faint" data-l="Until">${esc(slots[(k + 1) % 6].time)}</td>
+          <td class="num" data-l="Power (W)"><input type="number" name="power${k}" min="0" max="100000" step="100" value="${esc(x.power)}" ${disabled}></td>
+          <td class="num" data-l="Keep SOC (%)"><input type="number" name="soc${k}" min="5" max="100" step="1" value="${esc(x.soc)}" ${disabled}></td>
+          <td data-l="Grid charge">${box(k, 'grid', x.enableGridCharge)}</td><td data-l="Gen charge">${box(k, 'gen', x.enableGeneration)}</td><td data-l="Sell">${box(k, 'sell', x.enableSell)}</td>
         </tr>`).join('')}</tbody></table></div>
       <p class="small faint" style="margin:0">Each slot runs from its start time to the next slot's. "Keep SOC" is the charge the battery holds while the grid or generator can take over; with Grid or Gen charge ticked it also charges up to it. Start times go in 5-minute steps.</p>
       ${saveBtn('Save Time of Use')}`;
@@ -314,6 +314,9 @@ export async function mount(root, ctx) {
         dirty.add(key);
         const hint = $('[data-dirty]', form);
         if (hint) hint.textContent = 'Unsaved changes';
+        // The one form being edited is the one whose save button is filled.
+        const save = $('button[type="submit"]', form);
+        if (save) save.classList.add('primary');
       };
     }
     $('#f-battery', root).onsubmit = (e) => {
@@ -335,10 +338,10 @@ export async function mount(root, ctx) {
     const all = inv().commands;
     const cmds = all.slice(0, LOG_ROWS);
     $('#log', root).innerHTML = cmds.length
-      ? `<div class="table-wrap"><table class="table"><thead><tr><th>When</th><th>By</th><th>Setting</th><th>Change</th><th>Status</th></tr></thead><tbody>
+      ? `<div class="table-wrap"><table class="table log-table"><thead><tr><th>When</th><th>By</th><th>Setting</th><th>Change</th><th>Status</th></tr></thead><tbody>
         ${cmds.map((c) => {
           const [cls, label] = STATUS[c.status] || ['', c.status];
-          return `<tr><td class="nowrap">${esc(fmtTime(c.createdTs, { dateStyle: 'short', timeStyle: 'short' }))}</td><td>${esc(c.user || '')}</td><td>${esc(c.label)}</td>
+          return `<tr><td class="nowrap">${esc(fmtTime(c.createdTs))}</td><td>${esc(c.user || '')}</td><td>${esc(c.label)}</td>
             <td>${c.field === 'touSlots' && c.oldValue ? esc(slotChanges(c.oldValue, c.newValue).join('; ') || 'no change') : `${esc(show(c.field, c.oldValue, fields))} → <b>${esc(show(c.field, c.newValue, fields))}</b>`}</td>
             <td><span class="badge ${cls}">${esc(label)}</span>${c.message ? `<div class="small faint">${esc(c.message)}</div>` : ''}</td></tr>`;
         }).join('')}</tbody></table></div>${all.length > cmds.length ? `<p class="small muted" style="margin:12px 0 0">These are the latest ${cmds.length}. Earlier ones are in <a href="#/activity?show=devices">Activity</a>.</p>` : ''}`
@@ -357,7 +360,7 @@ export async function mount(root, ctx) {
       body.innerHTML = events.length
         ? `<p class="small faint" style="margin-top:0">Modes, statuses and faults are stored each time they change. These are the last 7 days.</p>
           <div class="table-wrap" style="max-height:360px"><table class="table"><thead><tr><th>When</th><th>Reading</th><th>Became</th></tr></thead>
-          <tbody>${events.map((e) => `<tr><td class="nowrap small">${esc(fmtTime(e.ts, { dateStyle: 'short', timeStyle: 'short' }))}</td><td>${esc(e.label)}</td><td><b>${esc(e.value)}</b></td></tr>`).join('')}</tbody></table></div>`
+          <tbody>${events.map((e) => `<tr><td class="nowrap small">${esc(fmtTime(e.ts))}</td><td>${esc(e.label)}</td><td><b>${esc(e.value)}</b></td></tr>`).join('')}</tbody></table></div>`
         : '<p class="small muted" style="margin:0">No state has changed in the last 7 days.</p>';
     } catch (err) {
       body.innerHTML = `<p class="small muted" style="margin:0">Could not load them. ${esc(err.message)}</p>`;
