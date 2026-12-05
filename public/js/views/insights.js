@@ -299,13 +299,13 @@ export async function mount(root, ctx) {
     return `<div class="card" id="assumptions">
       <div class="card-head"><h2>Assumptions</h2><button class="btn sm ghost" id="reset-assumptions">Reset</button></div>
       <form id="assumptions-form" class="grid fields" novalidate>
-        <label class="field">Current battery <span class="hint">rated kWh${est ? `, estimated ${esc(fmtNumber(est, 1))}` : ''}</span>
+        <label class="field"><span>Current battery <span class="hint">rated kWh${est ? `, estimated ${esc(fmtNumber(est, 1))}` : ''}</span></span>
           <input type="number" name="currentKwh" min="0" step="0.1" placeholder="${est ? esc(fmtNumber(est, 1)) : 'unknown'}" value="${a.currentKwh > 0 ? esc(a.currentKwh) : ''}"></label>
-        <label class="field">Usable share <span class="hint">% of rated, LiFePO4 ≈ 90</span>
+        <label class="field"><span>Usable share <span class="hint">% of rated, LiFePO4 ≈ 90</span></span>
           <input type="number" name="dod" min="40" max="100" step="1" value="${esc(Math.round(a.dod * 100))}"></label>
-        <label class="field">Round-trip efficiency <span class="hint">%</span>
+        <label class="field"><span>Round-trip efficiency <span class="hint">%</span></span>
           <input type="number" name="eta" min="60" max="100" step="1" value="${esc(Math.round(a.eta * 100))}"></label>
-        <label class="field">Max charging from ${esc(sourceNames(station()).grid)} / ${esc(sourceNames(station()).generator)} <span class="hint">kW</span>
+        <label class="field"><span>Max charging from ${esc(sourceNames(station()).grid)} / ${esc(sourceNames(station()).generator)} <span class="hint">kW</span></span>
           <input type="number" name="extChargeKw" min="0.5" max="30" step="0.5" value="${esc(a.extChargeKw)}"></label>
       </form>
       <details style="margin-top:14px"><summary class="small" style="cursor:pointer">How this is worked out</summary>

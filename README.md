@@ -366,6 +366,8 @@ battery mode (by charge level or by voltage) can only be chosen on the inverter.
   its target while it is active.
 - If a grid rule and a generator rule are active at the same time, both may charge, up to the higher of the two
   levels.
+- A rule that is active while the battery is already at or above its level shows **At target**, not *Charging*:
+  the inverter is set to charge, and does so only once the battery is below the level.
 - **At no more than … W** (optional) limits how fast a rule charges. The inverter takes amps, so the app works the
   current out from the battery's voltage (watts ÷ volts, rounded down, with 5 % kept back because the voltage rises
   while charging). A limit on the grid sets the inverter's **grid charge current**; a limit on the generator sets

@@ -343,12 +343,12 @@ input.inline-input, select.inline-input { width: auto; }
 .badge.ok { background: var(--success-soft); color: var(--success); }
 .badge.warn { background: var(--warning-soft); color: var(--warning); }
 .badge.err { background: var(--danger-soft); color: var(--danger); }
-.badge.info { background: var(--primary-soft); color: var(--link); }
+.badge.info { background: var(--fill); color: var(--text-2); }
 
 .alert {
   display: flex; gap: 10px; align-items: flex-start;
   padding: 12px 16px; border-radius: 14px;
-  background: var(--primary-soft); color: var(--text);
+  background: var(--fill); color: var(--text);
   margin-bottom: 20px;
 }
 .alert.warn { background: var(--warning-soft); }
@@ -364,6 +364,8 @@ table.table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .table tbody tr:hover td { background: var(--fill); }
 .table-wrap { overflow: auto; max-width: 100%; }
 .table-wrap.tall { max-height: 560px; }
+/* A log keeps its columns readable and scrolls sideways on a phone. */
+.log-table { min-width: 640px; }
 
 .empty { text-align: center; padding: 36px 16px; color: var(--text-2); }
 .empty svg { width: 34px; height: 34px; color: var(--text-3); margin-bottom: 8px; }
@@ -441,6 +443,14 @@ table.table { width: 100%; border-collapse: collapse; font-size: 14px; }
 
 /* ---------- Explorer ---------- */
 .explorer { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 20px; align-items: start; }
+/* Resolution and Aggregate stay side by side; on a phone each label sits above its field. */
+.chart-opts { display: flex; align-items: center; gap: 14px; }
+.chart-opts label { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+@media (max-width: 820px) {
+  .chart-opts { flex: 1 1 100%; }
+  .chart-opts label { flex: 1 1 0; min-width: 0; flex-direction: column; align-items: stretch; gap: 4px; }
+  .chart-opts select { width: 100%; min-width: 0; }
+}
 .picker { position: sticky; top: 20px; max-height: calc(100dvh - 40px); display: flex; flex-direction: column; padding: 0; }
 .picker-head { padding: 16px 16px 12px; display: flex; flex-direction: column; gap: 10px; border-bottom: 1px solid var(--border); }
 .picker-list { overflow: auto; padding: 6px 8px 10px; flex: 1; }
@@ -517,7 +527,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .toast.ok { background: #1f7a36; color: #fff; }
 
 .progress { height: 8px; background: var(--fill); border-radius: 4px; overflow: hidden; }
-.progress > span { display: block; height: 100%; border-radius: 4px; background: var(--primary); transition: width 0.4s var(--ease); }
+.progress > span { display: block; height: 100%; border-radius: 4px; background: var(--text-2); transition: width 0.4s var(--ease); }
 
 .kv { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; font-size: 14px; }
 .kv dt { color: var(--text-2); }
@@ -544,9 +554,28 @@ table.table { width: 100%; border-collapse: collapse; font-size: 14px; }
 /* ---------- Inverter settings ---------- */
 .tou-days { display: flex; flex-wrap: wrap; gap: 6px 14px; align-self: flex-end; padding-bottom: 8px; }
 .tou-table input[type='number'] { width: 96px; text-align: right; }
-.tou-table input[type='time'] { width: 118px; }
+.tou-table input[type='time'] { width: 140px; }
+.tou-table input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--primary); }
 .tou-table td { white-space: nowrap; }
-.tou-table tr.tou-now td { background: var(--primary-soft); }
+.tou-table tr.tou-now td { background: var(--fill); }
+/* On a phone eight columns cannot fit: each slot becomes a block with its fields labelled. */
+@media (max-width: 600px) {
+  .tou-table, .tou-table tbody { display: block; }
+  .tou-table thead { display: none; }
+  .tou-table tr { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 12px; padding: 16px 0; border-bottom: 1px solid var(--border); }
+  .tou-table tr:last-child { border-bottom: 0; }
+  .tou-table td, .tou-table td.num { display: flex; flex-direction: column; gap: 5px; padding: 0; border: 0; text-align: left; white-space: normal; grid-column: span 2; }
+  .tou-table tr.tou-now td, .tou-table tbody tr:hover td { background: none; }
+  .tou-table td::before { content: attr(data-l); font-size: 12px; font-weight: 500; color: var(--text-2); }
+  .tou-table td:nth-child(1) { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 5px; font-size: 16px; font-weight: 600; }
+  .tou-table td:nth-child(1)::before { font: inherit; color: inherit; }
+  .tou-table tr.tou-now td:nth-child(1)::after { content: 'Now'; margin-left: 6px; padding: 2px 9px; border-radius: 999px; background: var(--fill); font-size: 12px; font-weight: 600; color: var(--text-2); }
+  .tou-table td:nth-child(2) { grid-column: span 4; }
+  .tou-table td:nth-child(3) { justify-content: flex-start; }
+  .tou-table td:nth-child(4), .tou-table td:nth-child(5) { grid-column: span 3; }
+  .tou-table input[type='number'], .tou-table input[type='time'] { width: 100%; text-align: left; }
+  .tou-table input[type='checkbox'] { width: 22px; height: 22px; }
+}
 .change-list { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 14px; }
 .change-list ul { margin: 4px 0 0; padding-left: 18px; color: var(--text-2); }
 .raw-src + .raw-src { margin-top: 12px; }
@@ -579,7 +608,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .sc-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sc-icon { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0; background: var(--fill); color: var(--text-2); }
 .sc-icon svg { width: 19px; height: 19px; }
-.smart-card.is-on .sc-icon { background: var(--solar); color: #1d1d1f; }
+.smart-card.is-on .sc-icon { background: var(--battery); color: #fff; }
 .sc-readings { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; }
 .sc-readings b { font-size: 15px; font-weight: 600; }
 .sc-readings small { color: var(--text-2); }
@@ -609,7 +638,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .tl-label b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .tl-track { position: relative; height: 14px; border-radius: 5px; background: var(--fill); overflow: hidden; }
 .tl-seg { position: absolute; top: 0; bottom: 0; background: transparent; }
-.tl-seg.act { background: var(--primary); }
+.tl-seg.act { background: var(--text-2); }
 .tl-seg.act.ok { background: var(--battery); }
 .tl-seg.act.warn { background: #ff9500; }
 .tl-seg.bad { background: var(--now); }
@@ -667,6 +696,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: 14px; }
 /* A card whose rows run to its right edge, as grouped lists do. */
 .card.flush { padding: 6px 0; }
 .card.flush .g-list { margin-top: 0; }
+.card.flush > .card-head { padding: 12px 22px 4px; }
 .card.flush .g-row { margin-left: 22px; padding-right: 22px; }
 .card > .w-title { margin-bottom: 10px; }
 .card-sub { margin: 26px 0 10px; }
@@ -711,7 +741,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: 14px; }
 }
 .edit-row > svg { width: 18px; height: 18px; color: var(--text-2); }
 .edit-row select, .edit-row input, .edit-row textarea { width: auto; max-width: 100%; background: var(--surface); }
-.edit-row select, .edit-row input { height: 34px; }
+.edit-row select, .edit-row input:not([type='checkbox']) { height: 34px; }
 .edit-row textarea { width: 100%; font-size: 14px; resize: vertical; }
 :root[data-theme="dark"] .edit-row select, :root[data-theme="dark"] .edit-row input, :root[data-theme="dark"] .edit-row textarea { background: var(--surface-3); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .edit-row select, :root:not([data-theme="light"]) .edit-row input, :root:not([data-theme="light"]) .edit-row textarea { background: var(--surface-3); } }
@@ -745,7 +775,10 @@ p.edit-wide { display: block; margin: 0; }
 .g-row.run-row { align-items: flex-start; }
 .g-row.run-row .g-sub { width: 104px; flex-shrink: 0; padding-top: 1px; }
 .g-row.run-row .g-text small { white-space: normal; }
-@media (max-width: 820px) { .card.flush .g-row { margin-left: 16px; padding-right: 16px; } }
+@media (max-width: 820px) {
+  .card.flush .g-row { margin-left: 16px; padding-right: 16px; }
+  .card.flush > .card-head { padding-left: 16px; padding-right: 16px; }
+}
 @media (max-width: 560px) {
   .g-row.rule-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "text toggle" "state state"; row-gap: 4px; }
   .g-row.rule-row .g-val { text-align: left; }
@@ -991,6 +1024,7 @@ p.edit-wide { display: block; margin: 0; }
   .widget[data-type="battery"] .w-card, .widget[data-type="next"] .w-card { min-height: 164px; }
   .w-size { display: none; }
   .w-card, .card { padding: 16px 16px 18px; }
+  .card.picker { padding: 0; }
   .w-card.flush .w-head, .w-card.flush .w-body > .w-title { padding-left: 16px; padding-right: 16px; }
   .w-card.flush .g-row { margin-left: 16px; padding-right: 16px; }
   .chart { height: 320px; }
@@ -1001,7 +1035,7 @@ p.edit-wide { display: block; margin: 0; }
   .tl-row { grid-template-columns: 110px minmax(0, 1fr); gap: 8px; }
   .event-list li { grid-template-columns: 92px minmax(0, 1fr); gap: 8px; }
   .ev-list li { grid-template-columns: 42px 10px minmax(0, 1fr); }
-  .edit-row select, .edit-row input { flex: 1 1 140px; }
+  .edit-row select, .edit-row input:not([type='checkbox']) { flex: 1 1 140px; }
   .edit-row select.op, .edit-row input.num { flex: 0 0 auto; }
   #toasts { bottom: calc(68px + env(safe-area-inset-bottom)); left: 16px; right: 16px; align-items: center; }
   .big-num { font-size: 56px; }

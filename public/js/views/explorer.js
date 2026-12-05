@@ -117,12 +117,14 @@ export async function mount(root, ctx) {
             <input type="datetime-local" id="to" class="inline-input">
           </div>
           <span class="spacer"></span>
-          <label class="row small muted" style="gap:6px">Resolution
+          <div class="chart-opts">
+          <label class="small muted">Resolution
             <select id="bucket" class="inline-input">${BUCKETS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select>
           </label>
-          <label class="row small muted" style="gap:6px">Aggregate
+          <label class="small muted">Aggregate
             <select id="agg" class="inline-input"><option value="avg">Average</option><option value="min">Minimum</option><option value="max">Maximum</option></select>
           </label>
+          </div>
         </div>
       </div>
 
@@ -155,14 +157,17 @@ export async function mount(root, ctx) {
             </div>
             <div id="chart-wrap"><div class="chart" id="chart"></div></div>
             <div id="table-wrap" class="hidden"></div>
-            <div class="row small faint" style="margin-top:8px" id="chart-meta"></div>
+            <div class="row" style="margin-top:8px">
+              <span class="small faint" id="chart-meta"></span>
+              <span class="spacer"></span>
+              <button class="btn sm ghost" id="export">Export CSV</button>
+              <button class="btn sm ghost" id="copy-link">Copy Link</button>
+            </div>
           </div>
           <div class="card">
             <div class="card-head">
               <h2>Saved charts</h2>
               <button class="btn sm" id="save-view">Save This Chart</button>
-              <button class="btn sm" id="export">Export CSV</button>
-              <button class="btn sm" id="copy-link">Copy Link</button>
             </div>
             <div id="views"></div>
           </div>
@@ -291,7 +296,7 @@ export async function mount(root, ctx) {
     if (on) {
       if (st.selected.includes(id)) return;
       if (st.selected.length >= MAX_SERIES) {
-        toast(`Up to ${MAX_SERIES} readings per chart keep colours distinguishable. Remove one, or save this view and start another.`, 'err');
+        toast(`Up to ${MAX_SERIES} readings per chart keep colours distinguishable. Remove one, or save this chart and start another.`, 'err');
         renderPicker();
         return;
       }

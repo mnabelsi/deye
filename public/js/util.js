@@ -88,6 +88,21 @@ export function debounce(fn, ms) {
   };
 }
 
+/**
+ * A form's save button is the filled, primary one only while the form has edits to save, so a
+ * page with several forms never shows several primary buttons at rest. Returns a function that
+ * puts the button back once the edits are saved.
+ */
+export function primaryWhenEdited(form) {
+  const set = (on) => {
+    const btn = form.querySelector('button[type="submit"]');
+    if (btn) btn.classList.toggle('primary', on);
+  };
+  form.addEventListener('input', () => set(true));
+  form.addEventListener('change', () => set(true));
+  return () => set(false);
+}
+
 export function toast(message, kind) {
   const el = document.createElement('div');
   el.className = `toast ${kind || ''}`;

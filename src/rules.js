@@ -201,8 +201,8 @@ function conditionsText(row, rule, value, ch, results, ctx) {
     const on = (only.state === 'on') === value;
     const was = ch ? messages.forText(ch) : '';
     return on
-      ? lines(`⚡ ${name} is ON${where(rule, ctx)}${was ? ` — it was off ${was}` : ''}`, stateLine(rule, ctx))
-      : lines(`🔌 ${name} is OFF${where(rule, ctx)}${was ? ` — it was on ${was}` : ''}`, stateLine(rule, ctx, { sources: only.source === 'grid' }));
+      ? lines(`⚡ ${name} is ON${where(rule, ctx)}${was ? ` (it was off ${was})` : ''}`, stateLine(rule, ctx))
+      : lines(`🔌 ${name} is OFF${where(rule, ctx)}${was ? ` (it was on ${was})` : ''}`, stateLine(rule, ctx, { sources: only.source === 'grid' }));
   }
   const detail = results.map((r) => `${mark(r.ok)} ${r.text}`).join('\n');
   if (value) return lines(`🔔 ${row.name}`, detail);
@@ -425,7 +425,7 @@ async function runSwitches(row, list, ctx, opts = {}) {
   // Later rules see what this one switched.
   for (const d of await ewelink.loadAll()) ctx.snap.devices.set(d.deviceid, d);
   const ok = results.filter((r) => r.ok);
-  const out = results.map((r) => `${conditions.deviceName(ctx.snap, r.deviceid)}: ${r.summary}${r.ok ? '' : ` — failed: ${r.message}`}`).concat(skipped);
+  const out = results.map((r) => `${conditions.deviceName(ctx.snap, r.deviceid)}: ${r.summary}${r.ok ? '' : ` (failed: ${r.message})`}`).concat(skipped);
   return { status: ok.length === results.length && !skipped.length ? 'ok' : ok.length ? 'partial' : 'failed', lines: out, retry: !ok.length };
 }
 
@@ -548,7 +548,13 @@ async function step(row, ctx) {
         phase = phase || (c.on ? 'start' : 'end');
         done.push(c.on ? `Charging the battery from ${from} to ${charge.target}%` : c.carried ? `Battery reached ${charge.target}%: stopped charging from ${from}` : `Stopped charging the battery from ${from}`);
       }
-      if (c.on) note = `${c.carried ? `Charging on to ${charge.target}%` : `Charging from ${from} to ${charge.target}%`}${c.station && !c.station.stale && c.station.values.soc !== null ? ` · battery ${pct(c.station.values.soc)}` : ''}`;
+      // The tick is set, but the inverter only charges below the target: say so, not "Charging".
+      const soc = c.station && !c.station.stale && c.station.values.soc !== null && c.station.values.soc !== undefined ? Number(c.station.values.soc) : null;
+      const atTarget = c.on && soc !== null && soc >= charge.target;
+      if (atTarget) state.atTarget = true;
+      else delete state.atTarget;
+      if (atTarget) note = `Battery ${pct(soc)}: ${from} charges it only below ${charge.target}%`;
+      else if (c.on) note = `${c.carried ? `Charging on to ${charge.target}%` : `Charging from ${from} to ${charge.target}%`}${soc !== null ? ` · battery ${pct(soc)}` : ''}`;
     }
 
     if (done.length) {
@@ -634,6 +640,7 @@ function toApi(row) {
     active: row.active === null || row.active === undefined ? null : Boolean(row.active),
     activeSince: row.active_since,
     charging: Boolean(state.charging),
+    atTarget: Boolean(state.charging && state.atTarget),
     checkedTs: row.checked_ts,
     ranTs: row.ran_ts,
     note: row.last_note,
@@ -766,7 +773,7 @@ async function samples(name, rule, ctx) {
     }
     case 'rule': {
       const a = w.ruleId ? await db.one('SELECT name FROM rules WHERE id = ?', [w.ruleId]) : null;
-      out.start = sample(lines(`❌ Rule “${a ? a.name : 'Heater on with the grid'}” failed`, 'Water heater: on — failed: device is offline'));
+      out.start = sample(lines(`❌ Rule “${a ? a.name : 'Heater on with the grid'}” failed`, 'Water heater: on (failed: device is offline)'));
       break;
     }
     case 'inverter':

@@ -539,7 +539,9 @@ In edit mode each card gains a tool strip across its top (a Control Fill capsule
 - **Do** give each power source its fixed colour wherever it appears, and give anything that is not a source a series colour (`--s1` to `--s8`) or grey.
 - **Do** keep blue for things that can be pressed. Show selection with ink (chips), a white raised segment, or a grey fill (sidebar).
 - **Do** build new pages from the existing parts: white 18px cards on the grey ground, a Label or Title heading, grouped rows with hairlines, capsule buttons, segmented controls, switches, sheets.
-- **Do** put one primary (filled blue) button in a view at most; everything else is a grey or white capsule.
+- **Do** put one primary (filled blue) button in a view at most; everything else is a grey or white capsule. On a page with several forms (Inverter, Settings) a form's Save button is grey at rest and filled only while that form has unsaved edits (`primaryWhenEdited` in `util.js`).
+- **Do** keep notes and progress neutral: a plain `.alert` and an info badge are the grey fill, a progress bar and the current time-of-use slot are ink or grey. Amber is for a warning, red for a failure. A smart device that is on shows the same green as its switch.
+- **Do** turn a wide form table into labelled blocks on a phone (the inverter's time-of-use slots), and let a read-only log scroll sideways with its columns intact (`.log-table`).
 - **Do** state exact times in words wherever a drawing shows them, and say how old a reading is.
 - **Do** design every widget for each size it offers and for its own width, using container queries.
 - **Do** keep rows 44px tall, fields at 16px on phones, and bottom padding clear of the tab bar and the safe area.

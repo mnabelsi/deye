@@ -400,6 +400,13 @@ function batteryVolts(station, f) {
   return f.nodeVolts(f.resolveFlow(station).batteryVoltage, MIN_VOLTS);
 }
 
+/** The battery's level in percent, or null when the station has no such reading. */
+function batterySoc(station, f) {
+  if (!station) return null;
+  const n = f.resolveFlow(station).soc;
+  return n && !n.hidden && given(n.value) && Number.isFinite(Number(n.value)) ? Number(n.value) : null;
+}
+
 /**
  * Each inverter as the Rules page shows it: what its time of use says now, what the rules last did
  * to it, and whether it is set up for them. `charges` are the charge actions of the rules that are
@@ -428,6 +435,7 @@ async function status(charges) {
       slot: cfg ? f.touSlot(cfg.tou, Date.now(), tz) : null,
       slotsRead: Boolean(currentSlots(cfg)),
       batteryVolts: batteryVolts(st, f),
+      soc: batterySoc(st, f),
       amps: { gridChargeAmpere: cfg && cfg.battery && given(cfg.battery.gridChargeAmpere) ? Number(cfg.battery.gridChargeAmpere) : null, maxChargeCurrent: cfg && cfg.battery && given(cfg.battery.maxChargeCurrent) ? Number(cfg.battery.maxChargeCurrent) : null },
       managed: Boolean(state.baseline),
       note: state.note || null,

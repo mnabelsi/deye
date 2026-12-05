@@ -70,7 +70,7 @@ async function mountList(root, ctx) {
     root.innerHTML = `<div class="card empty" style="padding:56px 20px">${icon('bulb')}<h3>Connect eWeLink to control your smart devices</h3>
       <p>Sonoff and other eWeLink devices appear here once your eWeLink account is connected. Then you can switch them,
       see their history and drive them from <a href="#/rules">Rules</a> based on what your inverter is doing.</p>
-      ${ctx.user.isAdmin ? `<div class="row" style="justify-content:center;margin-top:12px"><a class="btn primary" href="#/settings?section=ewelink">${icon('settings')} Set up eWeLink</a></div>` : '<p class="small faint">Ask an admin to connect it in Settings.</p>'}</div>`;
+      ${ctx.user.isAdmin ? `<div class="row" style="justify-content:center;margin-top:12px"><a class="btn primary" href="#/settings?section=ewelink">${icon('settings')} Set Up eWeLink</a></div>` : '<p class="small faint">Ask an admin to connect it in Settings.</p>'}</div>`;
     return;
   }
   const canControl = data.canControl;
@@ -123,7 +123,7 @@ async function mountList(root, ctx) {
       controls = `<div class="ch-list">${chs
         .map((c) => `<div class="ch-row"><span class="ch-name">${esc(c.name)}</span>${toggle(c.state === 'on', `data-dev="${esc(d.id)}" data-ch="${c.index}"`, dis)}</div>`)
         .join('')}
-        ${canControl ? `<div class="row ch-all"><button class="btn sm ghost" data-dev="${esc(d.id)}" data-all="on" ${dis ? 'disabled' : ''}>All on</button><button class="btn sm ghost" data-dev="${esc(d.id)}" data-all="off" ${dis ? 'disabled' : ''}>All off</button></div>` : ''}</div>`;
+        ${canControl ? `<div class="row ch-all"><button class="btn sm ghost" data-dev="${esc(d.id)}" data-all="on" ${dis ? 'disabled' : ''}>All On</button><button class="btn sm ghost" data-dev="${esc(d.id)}" data-all="off" ${dis ? 'disabled' : ''}>All Off</button></div>` : ''}</div>`;
     }
     const readings = keyReadings(d);
     const anyOn = chs.some((c) => c.state === 'on');
@@ -245,12 +245,12 @@ async function mountDevice(root, ctx, id) {
         <div class="card-head"><h2>${icon('history', 'style="width:16px;height:16px;vertical-align:-3px"')} History</h2>
           <div class="seg sm" id="ranges">${RANGES.map(([k, l]) => `<button data-v="${k}">${esc(l)}</button>`).join('')}</div></div>
         <div id="timeline"></div>
-        <div class="row" style="margin:6px 0 8px"><div class="series-pills" id="pills"></div><span class="spacer"></span><a class="btn sm" id="open-charts" href="#/charts">${icon('chart')} Open in Charts</a></div>
+        <div class="row" style="margin:6px 0 8px"><div class="series-pills" id="pills"></div><span class="spacer"></span><a class="btn sm" id="open-charts" href="#/charts">${icon('chart')} Open in Explore</a></div>
         <div class="chart" id="chart"></div>
         <div id="no-readings" class="hidden small faint">This device reports no numeric readings.</div>
       </div>
       <div class="card hidden" id="energy-card"><div class="card-head"><h2>${icon('energy', 'style="width:16px;height:16px;vertical-align:-3px"')} Daily energy (last 100 days, from the device)</h2>
-        ${canControl ? `<button class="btn sm" id="energy-get">${icon('download')} Get from device</button>` : ''}</div><div class="chart short" id="energy-chart"></div><div id="energy-empty" class="small faint"></div></div>
+        ${canControl ? `<button class="btn sm" id="energy-get">${icon('download')} Get From Device</button>` : ''}</div><div class="chart short" id="energy-chart"></div><div id="energy-empty" class="small faint"></div></div>
       <div class="card"><div class="card-head"><h2>Events</h2><span class="small faint">State changes recorded here and commands sent from this dashboard</span></div><div id="events"></div></div>
       <div class="card"><div class="card-head"><h2>eWeLink's own log</h2><button class="btn sm" id="cloud-btn">${icon('download')} Load from eWeLink</button></div>
         <p class="small faint" id="cloud-note">The last 30 operations eWeLink recorded, including those from the eWeLink app and the device itself. Loading uses one eWeLink API call.</p><div id="cloud"></div></div>
@@ -299,10 +299,10 @@ async function mountDevice(root, ctx, id) {
       parts.push(`<div class="ch-list big">${d.channels
         .map((ch) => `<div class="ch-row"><span class="ch-name">${esc(ch.name)}</span><span class="small faint">${ch.state ? esc(ch.state) : 'unknown'}</span>${toggle(ch.state === 'on', `data-ch="${ch.index}"`, dis)}</div>`)
         .join('')}</div>`);
-      if (d.channels.length > 1 && canControl) parts.push(`<div class="row"><button class="btn sm" data-all="on" ${dis ? 'disabled' : ''}>All on</button><button class="btn sm" data-all="off" ${dis ? 'disabled' : ''}>All off</button></div>`);
+      if (d.channels.length > 1 && canControl) parts.push(`<div class="row"><button class="btn sm" data-all="on" ${dis ? 'disabled' : ''}>All On</button><button class="btn sm" data-all="off" ${dis ? 'disabled' : ''}>All Off</button></div>`);
     }
     if (c.brightness) {
-      parts.push(`<label class="field">Brightness <span class="hint" id="br-val">${c.brightness.value}%</span>
+      parts.push(`<label class="field"><span>Brightness <span class="hint" id="br-val">${c.brightness.value}%</span></span>
         <input type="range" id="brightness" min="${c.brightness.min}" max="${c.brightness.max}" value="${c.brightness.value}" ${dis ? 'disabled' : ''}></label>`);
     }
     if (c.startup) {
@@ -545,7 +545,7 @@ async function mountDevice(root, ctx, id) {
     card.classList.remove('hidden');
     const days = d.hundredDays;
     if (!days || !days.length) {
-      $('#energy-empty', root).textContent = canControl ? 'Press “Get from device” to load the daily energy the plug keeps.' : 'No daily energy loaded yet.';
+      $('#energy-empty', root).textContent = canControl ? 'Press “Get From Device” to load the daily energy the plug keeps.' : 'No daily energy loaded yet.';
       $('#energy-chart', root).classList.add('hidden');
       return;
     }
@@ -614,7 +614,7 @@ async function mountDevice(root, ctx, id) {
         toast(err.message, 'err');
       } finally {
         eg.disabled = false;
-        eg.innerHTML = `${icon('download')} Get from device`;
+        eg.innerHTML = `${icon('download')} Get From Device`;
       }
     };
   }

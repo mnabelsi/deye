@@ -8,7 +8,7 @@ import { ROLES, DEFAULT_NAMES, resolveFlow, describeParts, candidates, batteryIn
 export async function customizeReadings(s) {
   const f = resolveFlow(s);
   const map = s.flowMap || {};
-  const opt = (m) => `${m.label} — ${m.sourceType === 'station' ? 'station' : m.sourceId} · ${fmtValue(m.lastValue, m.unit)}`;
+  const opt = (m) => `${m.label} · ${m.sourceType === 'station' ? 'station' : m.sourceId} · ${fmtValue(m.lastValue, m.unit)}`;
   const names = map.names || {};
   const nameField = (role, example) => `<label class="field">${esc(DEFAULT_NAMES[role])} name <span class="hint">e.g. ${esc(example)}</span>
       <input type="text" name="name_${role}" maxlength="40" placeholder="${esc(DEFAULT_NAMES[role])}" value="${esc(names[role] || '')}"></label>`;

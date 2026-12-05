@@ -103,7 +103,7 @@ export function stateWord(r, paused) {
   if (!r.enabled) return { text: 'Off', quiet: true };
   if (paused) return { text: 'Paused', quiet: true };
   if (/^(Failed|Error)/.test(r.note || '')) return { text: 'Problem', bad: true };
-  if (r.charging) return { text: 'Charging' };
+  if (r.charging) return { text: r.atTarget ? 'At target' : 'Charging' };
   if (r.active) return { text: 'Active now' };
   return { text: 'Waiting', quiet: true };
 }

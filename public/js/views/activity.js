@@ -8,6 +8,10 @@ import { show, slotChanges, STATUS } from './inverter.js';
 
 const PERIODS = [['1', 'Today'], ['7', '7 days'], ['30', '30 days']];
 const FILTERS = [['all', 'Everything'], ['power', 'Power'], ['rules', 'Rules'], ['devices', 'Devices'], ['messages', 'Messages']];
+const NOTHING = { all: 'Nothing happened', power: 'No power events', rules: 'No rule runs', devices: 'No device or inverter changes', messages: 'No messages' };
+// Each log is asked for its latest rows only; past this many, older rows of the period are missing.
+const LOG_ROWS = 500;
+const listOf = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0] || '');
 const RUN_PHASE = { start: 'ran', end: 'ended', enforce: 'put its devices back', test: 'was run by hand' };
 const RUN_TROUBLE = { partial: ', but part of it failed', failed: ', but it failed' };
 const BY_RULES = ['Rules', 'Charging rules'];
@@ -33,8 +37,10 @@ const settled = async (p) => {
 };
 
 export async function mount(root, ctx) {
-  const st = { days: '7', filter: 'all', items: [], timeZone: undefined, loading: false };
-  if (FILTERS.some(([k]) => k === ctx.params.get('show'))) st.filter = ctx.params.get('show');
+  const st = { days: '7', filter: 'all', items: [], failed: [], cut: [], timeZone: undefined, loading: false };
+  // Messages are an admin's log: nobody else is shown a filter that could only be empty.
+  const filters = FILTERS.filter(([k]) => k !== 'messages' || ctx.user.isAdmin);
+  if (filters.some(([k]) => k === ctx.params.get('show'))) st.filter = ctx.params.get('show');
   try {
     const saved = localStorage.getItem('deye-activity-days');
     if (PERIODS.some(([k]) => k === saved)) st.days = saved;
@@ -42,7 +48,7 @@ export async function mount(root, ctx) {
 
   root.innerHTML = `
     <div class="row" style="margin-bottom:20px">
-      <div class="chips" id="filters" role="group" aria-label="Show">${FILTERS.map(([k, l]) => `<button type="button" class="chip" data-filter="${k}">${l}</button>`).join('')}</div>
+      <div class="chips" id="filters" role="group" aria-label="Show">${filters.map(([k, l]) => `<button type="button" class="chip" data-filter="${k}">${l}</button>`).join('')}</div>
       <span class="spacer"></span>
       <div class="seg" id="periods" role="group" aria-label="Period">${PERIODS.map(([k, l]) => `<button type="button" data-days="${k}">${l}</button>`).join('')}</div>
     </div>
@@ -60,11 +66,16 @@ export async function mount(root, ctx) {
     } catch {}
     const [power, rules, actions, notes, inverters] = await Promise.all([
       settled(api.get('/api/event-log', { station: stationId, from, to: now })),
-      settled(api.get('/api/rules', { runs: 500 })),
-      settled(api.get('/api/ewelink/actions', { limit: 500 })),
-      ctx.user.isAdmin ? settled(api.get('/api/notifications', { log: 500 })) : null,
+      settled(api.get('/api/rules', { runs: LOG_ROWS })),
+      settled(api.get('/api/ewelink/actions', { limit: LOG_ROWS })),
+      ctx.user.isAdmin ? settled(api.get('/api/notifications', { log: LOG_ROWS })) : undefined,
       settled(api.get('/api/inverter')),
     ]);
+    // A log that could not be loaded is said so: an empty list must not read as "nothing happened".
+    st.failed = [[power, 'power events'], [rules, 'rule runs'], [actions, 'device switches'], [notes, 'messages'], [inverters, 'inverter changes']].filter(([got]) => got === null).map(([, what]) => what);
+    // So is a log that holds more rows for this period than were asked for.
+    const oldest = (rows, ts) => (rows && rows.length >= LOG_ROWS ? Math.min(...rows.map(ts)) : 0);
+    st.cut = [[oldest(rules && rules.runs, (r) => r.ts), 'rule runs'], [oldest(actions && actions.actions, (a) => a.ts), 'device switches'], [oldest(notes && notes.log, (n) => n.sentTs || n.ts), 'messages']].filter(([ts]) => ts > from).map(([ts, what]) => ({ ts, what }));
     const items = [];
     if (power) {
       st.timeZone = power.timeZone;
@@ -110,9 +121,13 @@ export async function mount(root, ctx) {
     $$('#filters .chip', root).forEach((b) => b.classList.toggle('active', b.dataset.filter === st.filter));
     $$('#periods button', root).forEach((b) => b.classList.toggle('active', b.dataset.days === st.days));
     const list = st.items.filter((x) => st.filter === 'all' || x.group === st.filter);
+    const trouble = st.failed.length
+      ? `<div class="alert warn" style="margin:0 0 14px">${icon('warn')}<div class="grow"><b>Could not load ${esc(listOf(st.failed))}.</b> What is listed here leaves them out.</div><button type="button" class="btn sm" id="retry">Try Again</button></div>`
+      : '';
     if (!list.length) {
-      const what = st.filter === 'all' ? 'Nothing happened' : `No ${FILTERS.find(([k]) => k === st.filter)[1].toLowerCase()} activity`;
-      $('#list', root).innerHTML = `<div class="empty">${icon('clock')}<h3>${what} in this period</h3><p>Grid and generator changes, battery levels, rule runs, device switches, inverter changes and messages appear here as they happen.</p></div>`;
+      $('#list', root).innerHTML = st.failed.length
+        ? trouble.replace('margin:0 0 14px', 'margin:0')
+        : `<div class="empty">${icon('clock')}<h3>${NOTHING[st.filter]} in this period</h3><p>Grid and generator changes, battery levels, rule runs, device switches, inverter changes and messages appear here as they happen.</p></div>`;
       return;
     }
     const opt = { timeZone: st.timeZone || undefined };
@@ -125,7 +140,7 @@ export async function mount(root, ctx) {
       clock = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
       dayOf = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
     }
-    const out = [];
+    const out = [trouble];
     let lastDay = null;
     const shown = list.slice(0, 600);
     for (const x of shown) {
@@ -139,6 +154,7 @@ export async function mount(root, ctx) {
       out.push(`<div class="act-row"><span class="ev-time">${esc(clock.format(d))}</span><span class="ev-dot ${x.dot}"></span><div><b>${text}</b>${x.detail ? `<small>${esc(x.detail)}</small>` : ''}</div></div>`);
     }
     if (list.length > shown.length) out.push(`<p class="small muted" style="margin:14px 0 0">Showing the latest ${shown.length} of ${list.length}. Choose a shorter period or a filter to see the rest.</p>`);
+    for (const c of st.cut) out.push(`<p class="small muted" style="margin:14px 0 0">Only the latest ${LOG_ROWS} ${esc(c.what)} are listed: they go back to ${esc(dayOf.format(new Date(c.ts * 1000)))}. Earlier ones in this period are not shown.</p>`);
     $('#list', root).innerHTML = out.join('');
   }
 
@@ -150,11 +166,14 @@ export async function mount(root, ctx) {
       return;
     }
     const p = e.target.closest('[data-days]');
-    if (!p || p.dataset.days === st.days || st.loading) return;
-    st.days = p.dataset.days;
-    try {
-      localStorage.setItem('deye-activity-days', st.days);
-    } catch {}
+    const again = e.target.closest('#retry');
+    if (st.loading || !(again || (p && p.dataset.days !== st.days))) return;
+    if (p) {
+      st.days = p.dataset.days;
+      try {
+        localStorage.setItem('deye-activity-days', st.days);
+      } catch {}
+    }
     $('#list', root).style.opacity = '0.5';
     await load();
     $('#list', root).style.opacity = '';

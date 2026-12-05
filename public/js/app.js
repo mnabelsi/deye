@@ -222,7 +222,7 @@ async function route() {
   // On a phone there is no sidebar: Settings is a button in the header, and the Settings page
   // carries the appearance switch and sign-out.
   $('#phone-actions').innerHTML = r.area === 'settings'
-    ? `<button class="btn icon head-phone" data-theme-btn></button><button class="btn head-phone" data-sign-out>Sign out</button>`
+    ? `<button class="btn icon head-phone" data-theme-btn></button><button class="btn head-phone" data-sign-out>Sign Out</button>`
     : `<a class="btn icon head-phone" href="#/settings" title="Settings" aria-label="Settings">${icon('settings')}</a>`;
   applyThemeIcon();
 

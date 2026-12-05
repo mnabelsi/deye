@@ -19,14 +19,14 @@ export async function mountWhatsappSettings(card, ctx) {
     <div id="wa-alert"></div>
     <form id="wa-form" class="stack" autocomplete="off" novalidate>
       <div class="form-grid">
-        <label class="field">Server address <span class="hint">as this app’s server reaches it</span><input type="text" name="url" placeholder="http://192.168.1.20:3000" spellcheck="false"></label>
-        <label class="field">API key <span class="hint" id="wa-key-hint"></span><input type="password" name="apiKey" autocomplete="new-password"></label>
+        <label class="field"><span>Server address <span class="hint">as this app’s server reaches it</span></span><input type="text" name="url" placeholder="http://192.168.1.20:3000" spellcheck="false"></label>
+        <label class="field"><span>API key <span class="hint" id="wa-key-hint"></span></span><input type="password" name="apiKey" autocomplete="new-password"></label>
         <label class="field">Session<input type="text" name="session" spellcheck="false"></label>
       </div>
       <label class="check small hidden" id="wa-clear"><input type="checkbox" name="clearApiKey"> Remove the saved API key</label>
       <div class="row">
         <button type="submit" class="btn">Save</button>
-        <button type="button" class="btn" id="wa-test">Test the Connection</button>
+        <button type="button" class="btn" id="wa-test">Test Connection</button>
         <button type="button" class="btn" id="wa-send">${icon('send')} Send a Test Message</button>
       </div>
     </form>
@@ -37,7 +37,7 @@ export async function mountWhatsappSettings(card, ctx) {
     <form id="wa-add" class="stack" novalidate>
       <div class="form-grid">
         <label class="field">Name<input type="text" name="name" maxlength="60" placeholder="e.g. Me"></label>
-        <label class="field">WhatsApp number <span class="hint">with the country code</span><input type="text" name="number" placeholder="+961 70 123 456" spellcheck="false" inputmode="tel"></label>
+        <label class="field"><span>WhatsApp number <span class="hint">with the country code</span></span><input type="text" name="number" placeholder="+961 70 123 456" spellcheck="false" inputmode="tel"></label>
       </div>
       <div class="row">
         <button type="submit" class="btn">${icon('plus')} Add</button>
@@ -52,7 +52,7 @@ export async function mountWhatsappSettings(card, ctx) {
       <div class="form-grid">
         <label class="field">Quiet hours from<input type="time" name="quietFrom"></label>
         <label class="field">Until<input type="time" name="quietTo"></label>
-        <label class="field">Heading on each message <span class="hint">optional</span><input type="text" name="title" maxlength="60" placeholder="e.g. Home solar"></label>
+        <label class="field"><span>Heading on each message <span class="hint">optional</span></span><input type="text" name="title" maxlength="60" placeholder="e.g. Home solar"></label>
       </div>
       <p class="small muted" style="margin:0">During quiet hours a message is held and sent when they end, skipped, or sent anyway, as each rule says. Leave both times empty for no quiet hours.</p>
       <div class="row"><button type="submit" class="btn">Save</button></div>

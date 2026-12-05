@@ -279,7 +279,7 @@ const forText = (ch) => (ch.prevFor > 0 ? `${ch.atLeast ? 'for at least ' : 'for
 async function summaryText(rule, parts, ctx) {
   const st = stationOf(rule, ctx);
   if (!st) return `📊 ${rule.name}\nNo inverter data yet.`;
-  const out = [`📊 ${rule.name} — ${dateIn(ctx.now, ctx.tz)}${where(rule, ctx)}`];
+  const out = [`📊 ${rule.name} · ${dateIn(ctx.now, ctx.tz)}${where(rule, ctx)}`];
   const { stations } = await ctx.live();
   const s = stations.find((x) => x.id === st.id);
   if (parts.energy && s) {
