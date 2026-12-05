@@ -72,7 +72,7 @@ export function actionText(a, kit, names, recipients = []) {
     case 'switch':
       return `turn ${kit.devName(a.deviceId, a.channel)} ${a.state}${a.revert ? ` (${a.state === 'on' ? 'off' : 'on'} again when it ends)` : ''}`;
     case 'charge':
-      return `charge the battery from ${a.source === 'grid' ? names.grid : names.generator} to ${a.target}%${a.power ? ` at no more than ${Number(a.power).toLocaleString('en-US')} W` : ''}`;
+      return `charge the battery from ${a.source === 'grid' ? names.grid : names.generator} to ${a.target}%${a.power && a.source === 'grid' ? ` at no more than ${Number(a.power).toLocaleString('en-US')} W` : ''}`;
     case 'message':
       return `${a.summary ? 'send the daily summary to' : 'message'} ${toText(a, recipients)}`;
     case 'record':

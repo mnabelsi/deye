@@ -393,21 +393,22 @@ function mountEditor(root, ctx, env) {
     return `${how} When the rule ends, ${from} stops charging the battery; solar still does. ${rateNote(a, from)}`;
   }
 
-  /** How fast it charges: the inverter takes amps, so a power limit is turned into a charge current. */
+  /**
+   * How fast it charges. The inverter's manual names a charge current for each source ("Grid
+   * Charge" A, "Gen Charge" A); DeyeCloud can change the grid's only.
+   */
   function rateNote(a, from) {
+    if (a.source !== 'grid') return `How fast ${from} charges is set on the inverter itself: Battery Setting, the A next to “Gen Charge”. DeyeCloud can’t change it, so this app leaves it alone.`;
     const inv = data.inverters.find((x) => !draft.stationId || x.stationId === draft.stationId) || data.inverters[0] || {};
-    const field = a.source === 'grid' ? 'gridChargeAmpere' : 'maxChargeCurrent';
-    const label = a.source === 'grid' ? 'grid charge current' : 'battery’s max charge current';
-    const has = inv.amps ? inv.amps[field] : null;
+    const label = 'grid charge current';
+    const has = inv.amps ? inv.amps.gridChargeAmpere : null;
     const w = Number(a.power);
     if (!w) return `It charges as fast as the inverter’s ${label} allows${has !== null && has !== undefined ? ` (${has} A now)` : ''}.`;
     const v = inv.batteryVolts;
     // The same sum as the server's: rounded down, with room for the voltage rising while it charges.
     const amps = v ? Math.min(350, Math.max(1, Math.floor(w / (v * 1.05)))) : null;
     const set = amps ? `set to ${amps} A (from the battery’s ${v.toFixed(1)} V)` : 'worked out from the battery’s voltage and set';
-    return a.source === 'grid'
-      ? `The inverter takes amps, not watts: its ${label} is ${set} before charging starts, and put back when the rules let go.`
-      : `The inverter takes amps, not watts: the ${label} is ${set} before charging starts and put back when it stops. DeyeCloud has no setting for the generator alone, so solar charging is held to the same rate while ${from} charges.`;
+    return `The inverter takes amps, not watts: its ${label} (the most the battery is charged with when only ${from} charges it) is ${set} before charging starts, and put back when the rules let go.`;
   }
 
   function actionHtml(a, i, list) {
@@ -420,7 +421,7 @@ function mountEditor(root, ctx, env) {
           ${devs.status.connected ? '' : '<p class="small muted edit-wide">eWeLink is not connected, so this can’t switch anything yet. <a href="#/settings?section=ewelink">Connect it in Settings</a>.</p>'}</div>`;
       }
       case 'charge': {
-        return `<div class="edit-row" data-scope="${scope}">${icon('battery')}<span>Charge the battery from</span>${sel('source', a.source, [['grid', names.grid], ['generator', names.generator]])}<span class="edit-group"><span>up to</span>${num('target', a.target, 10, 100)}<span>%</span></span><span class="edit-group"><span>at no more than</span><input type="number" data-f="power" value="${esc(a.power || '')}" min="100" max="30000" step="50" class="num watts" placeholder="any" aria-label="Charging power limit in watts, empty for no limit"><span>W</span></span>${remove(scope)}
+        return `<div class="edit-row" data-scope="${scope}">${icon('battery')}<span>Charge the battery from</span>${sel('source', a.source, [['grid', names.grid], ['generator', names.generator]])}<span class="edit-group"><span>up to</span>${num('target', a.target, 10, 100)}<span>%</span></span>${a.source === 'grid' ? `<span class="edit-group"><span>at no more than</span><input type="number" data-f="power" value="${esc(a.power || '')}" min="100" max="30000" step="50" class="num watts" placeholder="any" aria-label="Charging power limit in watts, empty for no limit"><span>W</span></span>` : ''}${remove(scope)}
           <p class="small muted edit-wide" data-note="${scope}">${esc(chargeNote(a))}</p></div>`;
       }
       case 'message':
@@ -606,7 +607,9 @@ function mountEditor(root, ctx, env) {
       const f = el.dataset.f;
       obj[f] = f === 'deviceId' && scope === 'when' ? el.value || null : read(el);
       if (f === 'deviceId' && obj.type === 'switch') obj.channel = null;
-      redraw = ['deviceId', 'state', 'match'].includes(f);
+      // A power limit is for the grid only: it goes when the source changes to the generator.
+      if (f === 'source' && obj.type === 'charge' && obj.source !== 'grid') delete obj.power;
+      redraw = ['deviceId', 'state', 'match'].includes(f) || (f === 'source' && obj.type === 'charge');
       paintCheck();
     }
     if (redraw && e.type === 'change' && (el.tagName === 'SELECT' || el.type === 'checkbox')) render();
