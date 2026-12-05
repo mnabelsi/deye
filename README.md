@@ -375,7 +375,8 @@ battery mode (by charge level or by voltage) can only be chosen on the inverter.
   The current is sent and confirmed first and only then is charging switched on, so the battery never charges
   faster than asked while the change is on its way. The max charge current goes back as soon as the generator
   stops charging; the grid charge current goes back when the rules let go (Pause All, or no rule charges any more).
-  With several rules on the same source the lowest limit counts.
+  With several rules on the same source the lowest limit counts. A current is only changed once the inverter has
+  reported what it is now, so that it can be put back: until then the rule says so and does not charge.
 - DeyeCloud reports a voltage for each slot next to its level, whichever way the battery is set up; the app keeps
   it as it is. Only if the slots carry no level at all is the battery taken to be in voltage mode, and then the
   rules say so instead of charging: choose *Use Batt %* (or Lithium) in the inverter's battery settings.
