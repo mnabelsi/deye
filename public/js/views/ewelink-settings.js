@@ -159,7 +159,7 @@ export async function mountEwelinkSettings(card, ctx) {
     }
   };
   $('#ew-disconnect', card).onclick = async () => {
-    if (!(await confirmDialog('Disconnect eWeLink', 'Automations stop switching devices until you connect again. Device history is kept.', 'Disconnect'))) return;
+    if (!(await confirmDialog('Disconnect eWeLink', 'Rules stop switching devices until you connect again. Device history is kept.', 'Disconnect'))) return;
     s = await api.post('/api/ewelink/disconnect');
     s = await api.get('/api/ewelink/status');
     fill();

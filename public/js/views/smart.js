@@ -69,7 +69,7 @@ async function mountList(root, ctx) {
   if (!s.connected) {
     root.innerHTML = `<div class="card empty" style="padding:56px 20px">${icon('bulb')}<h3>Connect eWeLink to control your smart devices</h3>
       <p>Sonoff and other eWeLink devices appear here once your eWeLink account is connected. Then you can switch them,
-      see their history and drive them from <a href="#/automations">Automations</a> based on what your inverter is doing.</p>
+      see their history and drive them from <a href="#/rules">Rules</a> based on what your inverter is doing.</p>
       ${ctx.user.isAdmin ? `<div class="row" style="justify-content:center;margin-top:12px"><a class="btn primary" href="#/settings?section=ewelink">${icon('settings')} Set up eWeLink</a></div>` : '<p class="small faint">Ask an admin to connect it in Settings.</p>'}</div>`;
     return;
   }
@@ -84,11 +84,11 @@ async function mountList(root, ctx) {
   ctx.actions.innerHTML = `${canControl ? `<button class="btn sm" id="sync">${icon('refresh')} Sync</button>` : ''}`;
   root.innerHTML = `
     <div class="stack">
-      ${s.reconnectNeeded ? `<div class="alert err">${icon('warn')}<div class="grow"><b>eWeLink no longer accepts the dashboard's sign-in.</b> Devices can't be controlled and automations can't switch them until the account is reconnected${ctx.user.isAdmin ? ' in <a href="#/settings?section=ewelink">Settings</a>' : ' by an admin'}.</div></div>` : ''}
+      ${s.reconnectNeeded ? `<div class="alert err">${icon('warn')}<div class="grow"><b>eWeLink no longer accepts the dashboard's sign-in.</b> Devices can't be controlled and rules can't switch them until the account is reconnected${ctx.user.isAdmin ? ' in <a href="#/settings?section=ewelink">Settings</a>' : ' by an admin'}.</div></div>` : ''}
       <div class="row" id="list-head"></div>
       <div class="smart-grid" id="cards"></div>
       <div class="card">
-        <div class="card-head"><h2>${icon('history', 'style="width:16px;height:16px;vertical-align:-3px"')} Recent activity</h2><a class="small" href="#/automations">Automations →</a></div>
+        <div class="card-head"><h2>${icon('history', 'style="width:16px;height:16px;vertical-align:-3px"')} Recent activity</h2><a class="small" href="#/rules">Rules</a></div>
         <div id="activity"></div>
       </div>
     </div>`;
@@ -227,7 +227,7 @@ function activityTable(actions, withDevice) {
         (a) => `<tr><td class="nowrap small" title="${esc(fmtTime(a.ts))}">${esc(fmtAgo(a.ts))}</td>
         ${withDevice ? `<td><a href="#/smart?id=${encodeURIComponent(a.deviceId)}">${esc(a.device)}</a></td>` : ''}
         <td>${esc(a.summary)}</td>
-        <td class="small">${a.automation ? `${icon('zap', 'style="width:12px;height:12px;vertical-align:-1px"')} <a href="#/automations">${esc(a.automation)}</a>` : esc(a.user || a.source)}</td>
+        <td class="small">${a.automation ? `${icon('zap', 'style="width:12px;height:12px;vertical-align:-1px"')} <a href="#/rules">${esc(a.automation)}</a>` : esc(a.user || a.source)}</td>
         <td>${a.status === 'ok' ? '<span class="badge ok">Done</span>' : `<span class="badge err" title="${esc(a.message || '')}">Failed</span>`} <span class="small faint">${esc(a.message || '')}</span></td></tr>`
       )
       .join('')}</tbody></table></div>`;
@@ -502,7 +502,7 @@ async function mountDevice(root, ctx, id) {
         if (/^switch/.test(m.key)) {
           // Logged just before the state is stored; a slow device may report up to two minutes later.
           const a = actions.find((x) => x.status === 'ok' && x.sets && x.sets[m.key] === e.value && x.ts <= e.ts + 2 && x.ts >= e.ts - 120);
-          by = a ? (a.automation ? `automation “${a.automation}”` : a.user ? `by ${a.user}` : '') : st.hist.initial.some((x) => x.metricId === e.metricId) || firstOf.get(e.metricId) !== e.ts ? 'outside this dashboard (eWeLink app, wall switch or timer)' : 'first recorded';
+          by = a ? (a.automation ? `by the rule “${a.automation}”` : a.user ? `by ${a.user}` : '') : st.hist.initial.some((x) => x.metricId === e.metricId) || firstOf.get(e.metricId) !== e.ts ? 'outside this dashboard (eWeLink app, wall switch or timer)' : 'first recorded';
         }
         return { ts: e.ts, kind: 'event', html: `<b>${esc(what)}</b>${by ? ` <span class="small faint">${esc(by)}</span>` : ''}` };
       })
@@ -511,7 +511,7 @@ async function mountDevice(root, ctx, id) {
         actions.map((a) => ({
           ts: a.ts,
           kind: 'cmd',
-          html: `${icon(a.automation ? 'zap' : 'user', 'style="width:13px;height:13px;vertical-align:-2px"')} Sent “${esc(a.summary)}” ${a.automation ? `by automation <a href="#/automations">${esc(a.automation)}</a>` : `by ${esc(a.user || a.source)}`}
+          html: `${icon(a.automation ? 'zap' : 'user', 'style="width:13px;height:13px;vertical-align:-2px"')} Sent “${esc(a.summary)}” ${a.automation ? `by the rule <a href="#/rules">${esc(a.automation)}</a>` : `by ${esc(a.user || a.source)}`}
             ${a.status === 'ok' ? '' : '<span class="badge err">Failed</span>'} ${a.message ? `<span class="small faint">${esc(a.message)}</span>` : ''}`,
         }))
       )

@@ -1,10 +1,10 @@
 import { api } from '../api.js';
-import { $, $$, esc, icon, toast, fmtNumber, cssVar, modal, confirmDialog } from '../util.js';
+import { $, $$, esc, icon, toast, fmtNumber, cssVar } from '../util.js';
 import { createBarChart } from '../charts.js';
 import { predictionCard, casesCard } from '../prediction.js';
 
 // Events: when the grid and the generator came on and went off, when the battery crossed chosen
-// levels and when custom conditions held, plus the patterns in them (the hours a source is usually
+// levels and when rules that mark the history were true, plus the patterns in them (the hours a source is usually
 // on, how long the battery carries the home before the generator starts). The server works all of
 // it out from the stored readings, so imported history counts too.
 
@@ -112,7 +112,7 @@ export async function mount(root, ctx) {
   }
 
   function renderEvents() {
-    const kinds = [['all', 'All'], ...data.sources.map((s) => [s.kind, s.name]), ['soc', 'Battery'], ...(data.rules.length ? [['custom', 'Custom']] : [])];
+    const kinds = [['all', 'All'], ...data.sources.map((s) => [s.kind, s.name]), ['soc', 'Battery'], ...(data.rules.length ? [['custom', 'Rules']] : [])];
     if (!kinds.some(([k]) => k === st.filter)) st.filter = 'all';
     $('#filters', root).innerHTML = kinds.map(([k, l]) => `<button class="chip ${st.filter === k ? 'active' : ''}" data-filter="${k}">${esc(l)}</button>`).join('');
     const all = data.events.filter((e) => st.filter === 'all' || e.kind === st.filter);
@@ -222,53 +222,22 @@ export async function mount(root, ctx) {
     });
   }
 
-  // ---------- custom events ----------
+  // ---------- rules that mark the history ----------
   function renderCustom() {
     const rows = data.rules
       .map((r) => {
         const s = data.ruleStats.find((x) => x.id === r.id) || { times: 0, held: { n: 0 }, now: null };
-        const state = s.now ? (s.now.on ? `<span class="badge ok">Now ${esc(since(s.now))}</span>` : '<span class="badge">Not now</span>') : '';
-        return `<tr><td><b>${esc(r.name)}</b><div class="small muted">when ${esc(condText(r.condition))}</div></td>
-          <td class="small">${s.times ? `${s.times} time${s.times === 1 ? '' : 's'}${s.held.n ? `, lasting ${dur(s.held.avg)} on average` : ''}` : 'Not in this period'}</td><td>${state}</td>
-          <td class="nowrap" style="text-align:right">${data.canEdit ? `<button class="btn sm ghost" data-edit="${r.id}">${icon('edit')} Edit</button><button class="btn sm ghost danger" data-del="${r.id}" title="Delete">${icon('trash')}</button>` : ''}</td></tr>`;
+        const when = r.conditions.map(condText).join(r.match === 'any' ? ' or ' : ' and ');
+        const stat = s.times ? `${s.times} time${s.times === 1 ? '' : 's'}${s.held.n ? `, ${dur(s.held.avg)} on average` : ''}` : 'Not in this period';
+        const text = `<span class="g-name">${esc(r.name)}</span><small>When ${esc(when)} · ${esc(stat)}</small>`;
+        const now = s.now ? (s.now.on ? `Now, ${since(s.now)}` : 'Not now') : '';
+        return `<div class="g-row">${data.canEdit ? `<a class="g-text" href="#/rules?edit=${r.id}">${text}</a>` : `<span class="g-text">${text}</span>`}<span class="g-val ${s.now && s.now.on ? '' : 'off'}">${esc(now)}</span></div>`;
       })
       .join('');
-    $('#custom', root).innerHTML = `<div class="card-head"><h2>Your own events</h2><span class="spacer"></span>${data.canEdit ? `<button class="btn sm primary" id="add">${icon('plus')} New event</button>` : ''}</div>
-      ${rows ? `<div class="table-wrap"><table class="table"><tbody>${rows}</tbody></table></div>` : `<p class="muted" style="margin:0">Watch anything the inverter reports, such as “load above 3000 W” or “battery below 30%”. Each event is listed above when it starts and ends${data.canEdit ? '' : '. Only admins can add them'}.</p>`}
+    $('#custom', root).innerHTML = `<div class="card-head"><h2>Marked by your rules</h2>${data.canEdit ? `<a class="btn sm" href="#/rules?new=mark">${icon('plus')} New Rule</a>` : ''}</div>
+      ${rows ? `<div class="g-list">${rows}</div>` : `<p class="muted" style="margin:0">A rule can mark the history whenever something the inverter reports is true, such as “load above 3000 W” or “battery below 30%”. Each time is listed above when it starts and ends${data.canEdit ? '' : '. Only admins can make rules'}.</p>`}
       <div class="row" style="margin-top:14px"><span class="small muted">Battery levels to watch (%)</span>
         ${data.canEdit ? `<input type="text" id="levels" class="inline-input" style="width:150px" value="${esc(data.levels.join(', '))}"><button class="btn sm" id="save-levels">Save</button>` : `<b class="small">${esc(data.levels.join(', ') || 'none')}</b>`}</div>`;
-  }
-
-  async function editRule(rule) {
-    const c = (rule && rule.condition) || { type: 'soc', op: 'lt', value: 30 };
-    const ops = (name, cur) => `<select name="${name}">${OPS.map(([k, l]) => `<option value="${k}" ${cur === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
-    const is = (t) => (c.type === t ? '' : 'hidden');
-    const val = (t, d) => (c.type === t ? c.value : d);
-    const ms = metrics();
-    const p = modal({
-      title: rule ? 'Edit event' : 'New event',
-      body: `<label class="field">Name<input type="text" name="name" value="${esc(rule ? rule.name : '')}" placeholder="Heavy load" required></label>
-        <label class="field">Watch<select name="type">
-          <option value="soc" ${c.type === 'soc' ? 'selected' : ''}>Battery level</option>
-          <option value="power" ${c.type === 'power' ? 'selected' : ''}>Power (solar, load, grid…)</option>
-          <option value="battery" ${c.type === 'battery' ? 'selected' : ''}>Battery charging or discharging</option>
-          <option value="reading" ${c.type === 'reading' ? 'selected' : ''}>Any inverter reading</option></select></label>
-        <div class="row ${is('soc')}" data-for="soc"><span>Battery is</span>${ops('soc_op', c.op)}<input type="number" name="soc_value" min="0" max="100" value="${esc(val('soc', 30))}" style="width:90px"><span>%</span></div>
-        <div class="row ${is('power')}" data-for="power"><select name="power_node">${data.powerNodes.map((n) => `<option value="${n.key}" ${c.node === n.key ? 'selected' : ''}>${esc(n.label)}</option>`).join('')}</select>${ops('power_op', c.type === 'power' ? c.op : 'gt')}<input type="number" name="power_value" value="${esc(val('power', 3000))}" style="width:110px"><span>W</span></div>
-        <div class="row ${is('battery')}" data-for="battery"><span>Battery is</span><select name="battery_state">${['charging', 'discharging', 'idle'].map((x) => `<option ${c.state === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
-        <div class="row ${is('reading')}" data-for="reading"><select name="reading_metric" style="max-width:260px">${ms.map((m) => `<option value="${m.id}" ${c.metricId === m.id ? 'selected' : ''}>${esc(m.label)}${m.unit ? ` (${esc(m.unit)})` : ''}</option>`).join('')}</select>${ops('reading_op', c.type === 'reading' ? c.op : 'gt')}<input type="number" name="reading_value" step="any" value="${esc(val('reading', 0))}" style="width:110px"></div>
-        <p class="small faint" style="margin:0">The event starts when this becomes true and ends when it stops. It is looked up in the stored history, so past occurrences show straight away.</p>`,
-    });
-    const form = document.querySelector('.modal-backdrop:last-of-type form');
-    form.elements.type.onchange = (e) => $$('[data-for]', form).forEach((el) => el.classList.toggle('hidden', el.dataset.for !== e.target.value));
-    const v = await p;
-    if (!v) return;
-    const condition = { soc: { op: v.soc_op, value: v.soc_value }, power: { node: v.power_node, op: v.power_op, value: v.power_value }, battery: { state: v.battery_state }, reading: { metricId: v.reading_metric, op: v.reading_op, value: v.reading_value } }[v.type];
-    const body = { name: v.name, condition: { type: v.type, ...condition } };
-    if (rule) await api.put(`/api/event-log/rules/${rule.id}`, body);
-    else await api.post('/api/event-log/rules', body);
-    toast('Event saved', 'ok');
-    await load();
   }
 
   // ---------- loading ----------
@@ -336,15 +305,6 @@ export async function mount(root, ctx) {
       } else if (t.id === 'more') {
         st.shown += SHOW;
         renderEvents();
-      } else if (t.id === 'add') {
-        await editRule(null);
-      } else if (t.dataset.edit) {
-        await editRule(data.rules.find((r) => r.id === Number(t.dataset.edit)));
-      } else if (t.dataset.del) {
-        const r = data.rules.find((x) => x.id === Number(t.dataset.del));
-        if (!(await confirmDialog('Delete event', `Delete “${r.name}”? Its past occurrences disappear from the list.`, 'Delete'))) return;
-        await api.del(`/api/event-log/rules/${r.id}`);
-        await load();
       } else if (t.id === 'save-levels') {
         await api.put('/api/event-log/levels', { levels: $('#levels', root).value });
         toast('Battery levels saved', 'ok');

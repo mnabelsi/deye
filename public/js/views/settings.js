@@ -1,6 +1,7 @@
 import { api } from '../api.js';
 import { $, esc, icon, toast, modal, confirmDialog, fmtTime, fmtAgo, localDateStr } from '../util.js';
 import { mountEwelinkSettings } from './ewelink-settings.js';
+import { mountWhatsappSettings } from './whatsapp-settings.js';
 
 const REGIONS = [
   ['https://eu1-developer.deyecloud.com/v1.0', 'Europe / Asia / Africa (eu1)'],
@@ -55,6 +56,8 @@ export async function mount(root, ctx) {
       </div>
 
       <div class="card" id="ewelink-card"></div>
+
+      <div class="card" id="whatsapp-card"></div>
 
       <div class="grid cols-2">
         <div class="card">
@@ -405,12 +408,14 @@ export async function mount(root, ctx) {
   settings = await api.get('/api/settings');
   fillDeye();
   let stopEwelink = null;
+  const failed = (card) => (err) => (card.innerHTML = `<div class="alert err">${icon('warn')}<div class="grow">${esc(err.message)}</div></div>`);
   await Promise.all([
     loadStatus(),
     loadUsers(),
     mountEwelinkSettings($('#ewelink-card', root), ctx)
       .then((stop) => (stopEwelink = stop))
-      .catch((err) => ($('#ewelink-card', root).innerHTML = `<div class="alert err">${icon('warn')}<div class="grow">${esc(err.message)}</div></div>`)),
+      .catch(failed($('#ewelink-card', root))),
+    mountWhatsappSettings($('#whatsapp-card', root), ctx).catch(failed($('#whatsapp-card', root))),
   ]);
   timer = setInterval(() => loadStatus().catch(() => {}), 15000);
   return () => {

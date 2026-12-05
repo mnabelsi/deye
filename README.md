@@ -13,11 +13,12 @@ Built with plain **Node.js + Express** (no build step) so it deploys as-is on **
 - **Home** – your own board of widgets (below).
 - **Explore** – history: Charts, Energy, Patterns (events and the grid forecast), Battery sizing, and every
   current Reading.
-- **Rules** – Automations, Battery charging and Notifications.
+- **Rules** – everything the app does by itself, each as “when this happens, do that”: switch smart devices,
+  charge the battery, send WhatsApp messages, mark moments in the history.
 - **Devices** – Smart devices (eWeLink) and the Inverter's settings.
 - **Activity** – one timeline of everything that happened and everything the app did about it: grid and generator
   changes, battery levels, rule runs, device switches and messages, filtered by kind and period.
-- **Settings** – connections, users, history import.
+- **Settings** – connections (DeyeCloud, eWeLink, WhatsApp), users, history import.
 
 On a phone the five areas are a tab bar at the bottom; Settings is the gear in the header.
 
@@ -63,21 +64,16 @@ On a phone the five areas are a tab bar at the bottom; Settings is the gear in t
   charge/discharge and grid-charge currents, grid/generator charging, and time of use (days and the six
   slots). Each change is confirmed first, sent one at a time, followed until the inverter confirms it, and
   kept in a change log.
-- **Battery charging rules** – say in plain sentences when the grid or the generator may charge the battery and up
-  to what level: *when Kadisha is on between 14:00 and 18:00, charge the battery to 70 %*, or *when Eshtirak is on and
-  the battery is below 20 %, charge it to 40 %*. The app sets the inverter's time-of-use **Grid charge / Gen charge**
-  ticks and battery level while a rule applies, and takes them off again when it no longer does, so that source stops
-  charging the battery. See [How battery charging rules work](#how-battery-charging-rules-work).
 - **Smart devices (eWeLink)** – connect your eWeLink account (Sonoff and other eWeLink devices) and control
   devices like in the eWeLink app: switch single and multi-channel relays, dim lights, set the power-on state,
   inching and the indicator light, or send any other setting. Each device has its readings (power, voltage,
   current, energy, temperature, humidity, door, motion, battery…), a timeline of when each channel was on and
-  for how long, charts, a log of who switched it (a person, an automation, or something outside such as the
+  for how long, charts, a log of who switched it (a person, a rule, or something outside such as the
   eWeLink app or a wall switch), eWeLink's own operation log, and, for POW plugs, their last 100 days of energy.
   Device readings also appear in **Charts** next to the inverter's. See [Smart devices](#smart-devices-ewelink).
 - **Events & patterns** – a log of when the grid and the generator came on and went off, when the battery
-  reached or dropped to chosen levels (50, 80 and 100 % by default) and when your own events held (any condition
-  on the inverter's readings, such as *load above 3000 W*). From the same history: the hours each source is
+  reached or dropped to chosen levels (50, 80 and 100 % by default) and when rules that mark the history were true
+  (such as *load above 3000 W*). From the same history: the hours each source is
   usually on, how long cuts last, and how long the battery carries the home before the generator starts. It is
   worked out from the stored readings, so imported history counts and nothing extra needs to run.
   A **prediction** (also on Home, in the timetable and the Next grid power widget) shows when the grid is likely to be on today and tomorrow. A
@@ -85,21 +81,16 @@ On a phone the five areas are a tab bar at the bottom; Settings is the gear in t
   "on 22:00–00:00"…), the order they come in is learned (alternating, every few days, by weekday, or which case
   follows which), and each possible case for today and tomorrow is listed with its chance. The page says how often
   that was right over the last weeks.
-- **Automations** – rules such as *when the grid is on, turn the heater on (and off when it goes)* or *between
-  00:00 and 05:00, if the battery is under 30%, turn off all the lights*. Conditions: grid or generator on/off,
-  battery level, solar, home load, grid import/export, spare solar, battery charging or discharging, any inverter
-  reading, time of day and days, smart devices' state and readings. Rules can wait until their conditions have held
-  for a while, run "otherwise" actions when they stop holding, and keep devices in place if someone switches them
-  by hand. The editor shows what each condition sees right now, and every run is logged with the reason.
-  See [How automations work](#how-automations-work).
-- **WhatsApp notifications** – messages through your own [WAHA](https://waha.devlike.pro) server when the grid or
-  the generator comes on or goes off (with how long it was off or on), when the battery reaches or drops to levels
-  you choose, when your own conditions hold (the same conditions as automations), and a **daily summary** (today's
-  energy, grid and generator hours, battery, tomorrow's grid forecast). Also for trouble: no new inverter data,
-  DeyeCloud collection failing, smart devices going offline, automations failing, inverter settings changed.
-  Each notification picks its recipients (numbers or WhatsApp groups), can have its own message with placeholders
-  such as `{soc}` and `{load}`, a cooldown and what to do in **quiet hours** (hold and send together afterwards,
-  skip, or send anyway), and shows a live preview. See [WhatsApp notifications](#whatsapp-notifications-waha).
+- **Rules** – one place for everything the app does by itself, each rule reading “**when** this happens, **then** do
+  that”: *when the grid is on, turn the heater on (and off again when it goes)*; *while the grid is on between 14:00
+  and 18:00, charge the battery to 70 %*; *when the battery drops to 20 %, message me*; *at 21:00, send the daily
+  summary*. A rule can switch smart devices, charge the battery from the grid or the generator, send WhatsApp
+  messages and mark its moments in the history, in any mix. The editor shows what each condition sees right now and
+  what each message would say, and everything a rule does is logged with the reason. See
+  [How rules work](#how-rules-work).
+- **WhatsApp messages** – rules send their messages through your own [WAHA](https://waha.devlike.pro) server, to
+  numbers or WhatsApp groups, with **quiet hours** (hold and send together afterwards, skip, or send anyway). See
+  [WhatsApp messages](#whatsapp-messages-waha).
 - **Complete history** – polls DeyeCloud every few minutes, **imports past history** from DeyeCloud
   day by day, and **fills gaps automatically** if the app was asleep.
 - **Accounts** – login with default **`admin` / `123456`** (change it on first login), extra users (admin or viewer).
@@ -131,7 +122,7 @@ App Secret `demo`, email `demo@example.com`, password `demo`. Then import some h
 The mock models a 6.6 kWp zero-export system with a 10.24 kWh battery, a grid with daily outages and a 10 A
 generator on the GEN port, so the battery-sizing results can be checked against known values.
 
-### Try smart devices and automations without devices
+### Try smart devices and rules without devices
 
 A mock eWeLink server with simulated devices (a water heater with power metering, multi-channel light switches,
 a lamp, a thermostat, sensors, an offline and a shared device) is included:
@@ -142,9 +133,9 @@ npm run mock:ewelink   # starts http://localhost:4200
 
 In Settings → **Smart devices (eWeLink)** enter App ID `demo`, App Secret `demo`, choose **Server → Custom URL**
 `http://localhost:4200`, save, then press **Connect eWeLink account** and sign in on the mock page. With the
-DeyeCloud mock running as well, automations can be tried against its grid, generator and battery.
+DeyeCloud mock running as well, rules can be tried against its grid, generator and battery.
 
-### Try WhatsApp notifications without WhatsApp
+### Try WhatsApp messages without WhatsApp
 
 A mock WAHA server is included; it shows every message it "sends" on a page:
 
@@ -152,8 +143,8 @@ A mock WAHA server is included; it shows every message it "sends" on a page:
 npm run mock:waha      # starts http://localhost:4300
 ```
 
-On the **Notifications** page enter the server `http://localhost:4300`, API key `demo` and session `default`, add a
-recipient with any number (numbers starting with 999 count as not on WhatsApp), and open http://localhost:4300 to see
+In Settings → **WhatsApp messages** enter the server `http://localhost:4300`, API key `demo` and session `default`,
+add someone with any number (numbers starting with 999 count as not on WhatsApp), and open http://localhost:4300 to see
 the messages. `http://localhost:4300/mock/down?seconds=120` makes it unavailable for a while, to see messages wait
 and go out when it is back.
 
@@ -220,9 +211,9 @@ The cron call and the built-in scheduler share a database lock, so they never ru
 
 See [Smart devices (eWeLink)](#smart-devices-ewelink) below.
 
-### 6. WhatsApp notifications (optional)
+### 6. WhatsApp messages (optional)
 
-See [WhatsApp notifications (WAHA)](#whatsapp-notifications-waha) below.
+See [WhatsApp messages (WAHA)](#whatsapp-messages-waha) below.
 
 ### Updating
 
@@ -244,7 +235,7 @@ settings are required; everything else is managed on the Settings page.
 | `DISABLE_SCHEDULER` | `0` | `1` = collect only via cron / CLI |
 | `DEYE_*` | – | Optional DeyeCloud defaults (`DEYE_BASE_URL`, `DEYE_APP_ID`, `DEYE_APP_SECRET`, `DEYE_EMAIL`, `DEYE_PASSWORD`, …) |
 | `EWELINK_APP_ID`, `EWELINK_APP_SECRET` | – | Optional eWeLink app credentials (normally entered on the Settings page) |
-| `WAHA_URL`, `WAHA_API_KEY`, `WAHA_SESSION` | – | Optional WAHA server for WhatsApp notifications (normally entered on the Notifications page) |
+| `WAHA_URL`, `WAHA_API_KEY`, `WAHA_SESSION` | – | Optional WAHA server for WhatsApp messages (normally entered on the Settings page) |
 
 Command-line helpers (e.g. over SSH):
 
@@ -265,7 +256,7 @@ The dashboard talks to eWeLink's cloud through its official Open API (v2), the s
    devices are in (not necessarily the developer account) and allow access. You come back to Settings and the
    devices are loaded. Your eWeLink password never passes through the dashboard.
 
-Then open **Smart devices** to control them and see their history, and **Automations** to create rules.
+Then open **Smart devices** to control them and see their history, and **Rules** to have them switch by themselves.
 
 **Limits of a free eWeLink App ID**, and how the dashboard stays inside them:
 
@@ -274,7 +265,7 @@ Then open **Smart devices** to control them and see their history, and **Automat
 - To save calls, device changes arrive over eWeLink's **live connection** (a WebSocket, as in the eWeLink app),
   which costs no API calls. While it is up the full device list is re-read only every 30 minutes; while it is down
   (or with `DISABLE_SCHEDULER=1`, where only the cron job runs) every 5 minutes (configurable). Switching a device
-  costs one call; automations switch up to 10 devices per call. A month of normal use is a few thousand calls.
+  costs one call; rules switch up to 10 devices per call. A month of normal use is a few thousand calls.
 - Free App IDs see **Sonoff and other authorised brands** only. If eWeLink lists more devices than you see, the
   others are brands eWeLink doesn't open to free App IDs.
 - Power-metering plugs (POW, S40…) report power only while an app "has their page open". With
@@ -286,36 +277,65 @@ Then open **Smart devices** to control them and see their history, and **Automat
 The access token is renewed automatically; the sign-in lasts 60 days from the last renewal, so it only needs
 reconnecting if the app is stopped for that long.
 
-## How automations work
+## How rules work
 
-Automations are checked **every minute** (by the built-in scheduler and by the cron job), right after the
-inverter data is collected. Each rule has conditions (all or any of them), actions, and optional "otherwise"
-actions:
+A rule reads “**when** this happens, **then** do that”. Rules are looked at **every minute** (by the built-in
+scheduler and by the cron job), right after the inverter data is collected.
 
-- Actions run **once when the conditions start holding**, and the "otherwise" actions once when they stop, like
-  scenes in the eWeLink app. A rule without "otherwise" actions does nothing when its conditions stop holding.
-  A new or changed rule acts on the conditions as they are when it is saved.
-- **Wait N minutes before acting** ignores short blips (e.g. the grid flickering); "otherwise" actions are not
-  delayed, so loads go off as soon as the condition ends.
-- **Keep devices this way** switches devices back (at most every 5 minutes) if someone changes them by hand
-  while the rule holds.
-- "Grid on" and "generator on" mean exactly what Home shows: power is flowing through the source, or its
-  voltage (or frequency) reading says it has power. Pick the voltage readings in Home → Edit → Names and readings if needed.
-  Battery level, solar, home load and the other powers use the readings chosen there too.
-- Times are in the station's time zone. A window past midnight (22:00–06:00) works as expected, and its days are
-  the days it starts on.
+**When** – what sets a rule off:
+
+| When | The rule runs… |
+|---|---|
+| Something is true | when its conditions become true (all of them, or any of them), optionally only after they have stayed true for N minutes, and it **ends** when they stop. Conditions: grid or generator on/off, battery level, solar, home load, grid import/export, spare solar, battery charging or discharging, any inverter reading, time of day and days, a smart device's state or reading. |
+| The battery reaches / drops to a level | once each time the battery crosses a level you chose (e.g. 20 % and 100 %). A level counts again once the battery has moved 2 % back. |
+| It is a time of day | once a day at a set time, on the days you choose. |
+| The inverter stops reporting | when no new reading has arrived for N minutes; it ends when data is back. |
+| Collecting from DeyeCloud fails | when N tries in a row fail; it ends when one works. |
+| A smart device goes offline | when any (or one) eWeLink device stays offline for N minutes; it ends when it is back. |
+| A rule runs or fails | when another rule can't switch its devices, or every time one runs. |
+| An inverter setting is changed | when someone changes a setting, or a change fails. What the rules themselves set to charge the battery isn't reported unless it fails. |
+
+**Then** – what it does. A rule can do several things:
+
+- **Switch a smart device** on or off. In a rule that ends, *turn it off (or on) again when this ends* switches it
+  back.
+- **Charge the battery** from the grid or the generator up to a level (rules of the first kind; see
+  [Charging the battery](#charging-the-battery)).
+- **Send a WhatsApp message** to everyone or to the people you tick (see [Messages](#messages)).
+- **Mark it in the history**: when the rule was true is listed in Activity and in Explore → Patterns, with how often
+  it happens and how long it lasts. It is worked out from the stored readings, so the past shows as well. Only for
+  rules whose conditions are all about the inverter's own readings (grid, generator, battery, power, a reading).
+
+A rule that ends can also switch devices and send messages **when it ends**.
+
+How rules behave:
+
+- A new or changed rule first looks at how things are: it puts its devices and the charging in place, and sends no
+  message. From then on it acts once each time it starts and once when it ends, like scenes in the eWeLink app.
+- **Only after it has been true for N minutes** ignores short blips (e.g. the grid flickering). The end is not
+  delayed, so loads go off as soon as the condition stops.
+- **Keep the devices this way** switches devices back (looked at every 5 minutes) if someone changes them by hand
+  while the rule is active.
+- “Grid on” and “generator on” mean exactly what Home shows: power is flowing through the source, or its
+  voltage (or frequency) reading says it has power. Pick the voltage readings in Home → Edit → Names and readings if
+  needed. Battery level, solar, home load and the other powers use the readings chosen there too.
+- Times of day are read in one time zone, the station's unless you choose another; the page says so when this
+  device's clock differs. A window past midnight (22:00–06:00) works as expected, and its days are the days it
+  starts on.
 - DeyeCloud updates inverter readings every few minutes, so a change in the grid can take that long (plus the
   poll interval) to be seen. **While the inverter data is older than 20 minutes** (or three poll intervals), rules
-  with inverter conditions wait rather than act on old values.
-- Every command is logged with its result. If none of a rule's devices could be switched (offline, eWeLink
-  unreachable), the rule tries again after 5 minutes; with *Keep devices this way*, any device that didn't
-  switch is retried as well.
-- **Pause all** on the Automations page stops every rule at once.
+  about the inverter wait rather than act on old values.
+- Every command is logged with its result. If a device could not be switched (offline, eWeLink unreachable), the
+  rule shows **Problem** and tries again after 5 minutes, then less often (every 30 minutes at most) for as long
+  as it keeps failing. The failure is logged once, not on every try.
+- **Run Now** in the editor runs a saved rule's switches and messages by hand; the messages are marked as a test.
+- **Pause All** stops every rule at once: nothing is switched or sent, and the inverter's time of use goes back to
+  how it was before the rules.
 
-## How battery charging rules work
+An installation coming from an earlier version has its automations, battery charging rules, notifications and own
+events carried over into rules the first time it starts.
 
-On the **Battery charging** page each rule is one sentence: *when* the grid or the generator *is on*, optionally
-*between* two times and optionally *and the battery is below X %*, *charge the battery to Y %*.
+### Charging the battery
 
 How the inverter is told: with **time of use** on, each of a Deye inverter's six time-of-use slots has a **Grid
 charge** and a **Gen charge** tick and a battery level (SOC). With a tick on, the inverter charges the battery from
@@ -323,23 +343,61 @@ that source up to the slot's level; with it off, that source doesn't charge the 
 Deye's own switch for charging from the grid or generator, so there's no need to turn the charge current down to
 stop charging.
 
-- Rules are checked **every minute** (by the built-in scheduler and by the cron job). While a rule applies, its tick is
-  switched on in all six slots and their level set to the rule's target. When no rule applies, both ticks are switched
-  off and each slot's level goes back to what it was. Slot times and powers are never changed.
-- A rule with *below X %* starts when the battery drops below X while the source is on, charges to the target, then
-  stops until the battery is below X again. A rule without it keeps the battery at its target while it applies.
-- If the grid and the generator rules apply at the same time, both may charge, up to the higher of the two levels.
-- Before changing anything the rules keep a copy of the time-of-use slots. **Turning the rules off** (or deleting the
-  last one) puts the slots back exactly as they were. A time-of-use change made on the Inverter page while the rules
-  are on becomes their new starting point; a change made in the Deye app is overwritten by the rules.
-- The page checks what the inverter needs: time of use on every day, and charging from the grid and from the
-  generator allowed in the battery settings. **Prepare the inverter** sends those. It also warns when the grid
-  charge current is very low, since that makes the grid charge slowly.
-- Like automations, rules wait while the inverter data is stale or the grid's state can't be told. Changes go through
-  the same command queue as the Inverter page and appear in its change log as *Charging rules*. Inverter readings
-  arrive every few minutes and a change takes a minute or two to reach the inverter, so allow a few minutes.
+Through DeyeCloud the app can change: the six slots (level, **Grid charge** and **Gen charge** ticks), time of use
+on/off and its days, charging from the grid and from the generator allowed or not, the **grid charge current** and
+the battery's **max charge current**. DeyeCloud has no setting for the generator's charge current alone, and the
+battery mode (by charge level or by voltage) can only be chosen on the inverter.
 
-## WhatsApp notifications (WAHA)
+- While a rule that charges is active, its tick is switched on in all six slots and their level set to the rule's
+  target. When none is, both ticks are switched off and each slot's level goes back to what it was. Slot times and
+  powers are never changed.
+- A rule with a *battery below X %* condition (and all conditions needed) starts when the battery drops below X,
+  charges on to the target, then waits until the battery is below X again. A rule without one keeps the battery at
+  its target while it is active.
+- If a grid rule and a generator rule are active at the same time, both may charge, up to the higher of the two
+  levels.
+- **At no more than … W** (optional) limits how fast a rule charges. The inverter takes amps, so the app works the
+  current out from the battery's voltage (watts ÷ volts, rounded down, with 5 % kept back because the voltage rises
+  while charging). A limit on the grid sets the inverter's **grid charge current**; a limit on the generator sets
+  the battery's **max charge current**, which also holds solar charging to that rate while the generator charges.
+  The current is sent and confirmed first and only then is charging switched on, so the battery never charges
+  faster than asked while the change is on its way. The max charge current goes back as soon as the generator
+  stops charging; the grid charge current goes back when the rules let go (Pause All, or no rule charges any more).
+  With several rules on the same source the lowest limit counts.
+- DeyeCloud reports a voltage for each slot next to its level, whichever way the battery is set up; the app keeps
+  it as it is. Only if the slots carry no level at all is the battery taken to be in voltage mode, and then the
+  rules say so instead of charging: choose *Use Batt %* (or Lithium) in the inverter's battery settings.
+- To see it on the inverter itself: **System Work Mode → Time of Use** shows the six slots with their *Grid
+  charge* / *Gen* ticks and *Batt %*; **Battery Setting** shows *Grid Charge … A* and *Max A Charge*. In the app,
+  Devices → Inverter shows the same values as read from the inverter (**Read from inverter now** asks it again)
+  and the change log lists every change with the inverter's confirmation.
+- Before changing anything the rules keep a copy of the time-of-use slots. **Pause All**, or turning off or deleting
+  the last rule that charges, puts the slots back exactly as they were. A time-of-use change made on the Inverter
+  page while such rules are on becomes their new starting point; a change made in the Deye app is overwritten.
+- The Rules page checks what the inverter needs: time of use on every day, and charging from the grid and from the
+  generator allowed in the battery settings. **Prepare the Inverter** sends those.
+- Changes go through the same command queue as the Inverter page and appear in its change log as made by *Rules*.
+  Inverter readings arrive every few minutes and a change takes a minute or two to reach the inverter, so allow a
+  few minutes.
+
+### Messages
+
+- Leave a message's text empty for the standard one (what happened, how long it was the other way, the battery and
+  the home load), or write your own with values: `{event}` is the standard message; `{soc}`, `{load}`, `{solar}`,
+  `{grid}`, `{generator}`, `{grid_power}`, `{generator_power}`, `{battery_power}`, `{duration}`, `{level}`,
+  `{time}`, `{date}`, `{station}`, `{name}`. The editor shows what the message would say with the values of now.
+- A rule that runs at a time of day can send the **daily summary**: today's solar, home, grid, generator and
+  battery energy, how long the grid and the generator were on, the battery, and the grid prediction for tomorrow.
+- Each message has who it goes to (nobody ticked = everyone who is turned on), an optional limit (no more than once
+  every N minutes) and what to do in **quiet hours**: hold it and send it with the others when they end, skip it,
+  or send it anyway.
+- Messages are queued in the database and sent from there. If WAHA can't be reached they are retried for up to an
+  hour; if WAHA refuses one (e.g. a number not on WhatsApp) it is marked failed. Activity lists every message with
+  its result.
+- With WhatsApp not set up, or *Send WhatsApp messages* turned off in Settings, rules keep working and nothing is
+  sent.
+
+## WhatsApp messages (WAHA)
 
 [WAHA](https://waha.devlike.pro) (WhatsApp HTTP API) runs a WhatsApp session on your own server, and the dashboard
 asks it to send messages. Messages come from the WhatsApp account signed in on WAHA, so a spare number (or WhatsApp
@@ -347,51 +405,22 @@ Business) works best; you can then message your own number or a group.
 
 1. Run WAHA and start a session (the WAHA dashboard shows a QR code to scan with WhatsApp on the phone). Note its
    address, its API key (`WAHA_API_KEY` / `WHATSAPP_API_KEY` in WAHA's settings) and the session name (`default`).
-2. On the **Notifications** page, enter the address as the dashboard's server can reach it (e.g.
-   `http://192.168.1.20:3000`, or `https://waha.your-domain.com` if the dashboard is hosted elsewhere), the API key and
-   the session, then **Save** and **Test connection**. It shows whether the session is signed in and which number sends.
-3. Add **recipients**: a number with its country code (`+961 70 123 456`) or one of your WhatsApp groups
-   (**Pick a WhatsApp group…**). Each can be sent a test message, or turned off for a while.
-4. Add **notifications** — start from an idea (grid on/off, battery low, battery full, daily summary, inverter
-   offline…) or choose the kind yourself:
-
-| Kind | Sends a message when… |
-|---|---|
-| Grid or generator on / off | it comes on and/or goes off, optionally only after it stays that way for N minutes. Says how long it was off or on, the battery and the home load. |
-| Battery level | the battery reaches and/or drops to chosen levels (e.g. 20 % and 100 %). A level counts again once the battery moves 2 % back. |
-| My own condition | any mix of automation conditions holds (for N minutes), and optionally when it stops: *load above 3 kW while the grid is off*, *battery under 30 % at night*, a smart device's reading… |
-| Daily summary | at a set time on chosen days: today's solar, home, grid, generator and battery energy, how long the grid and generator were on and how many cuts, the battery, and the grid prediction for tomorrow. |
-| Inverter stops reporting | no new reading has arrived for N minutes, and when data is back. |
-| Data collection fails | N polls of DeyeCloud in a row failed, and when it works again. |
-| Smart device offline | any (or one) eWeLink device goes offline / comes back. |
-| Automation ran or failed | an automation fails, or every time it switches something. |
-| Inverter setting changed | someone changes an inverter setting, or a change fails. |
-
-Each notification also has its recipients (none ticked = everyone turned on), an optional **message** of its own
-with placeholders (`{event}` is the standard message; `{soc}`, `{load}`, `{solar}`, `{grid}`, `{grid_power}`,
-`{generator}`, `{battery_power}`, `{duration}`, `{time}`, `{date}`, `{station}`, `{name}`, `{level}`), a
-**cooldown** (at most one message every N minutes) and what to do in **quiet hours**: hold the message and send all
-of them together when quiet hours end, skip it, or send it anyway. The editor previews the message with today's
-values; **Test** on a saved notification sends that preview.
-
-How it behaves:
-
-- Notifications are checked every minute with the automations (by the built-in scheduler and by the cron job), from
-  the same readings, so "grid on" means what Home shows. Inverter readings arrive from DeyeCloud every few
-  minutes, so a change can take that long to be noticed. While the inverter's data is stale, the grid, battery and
-  condition notifications wait rather than report old values; the *Inverter stops reporting* notification covers it.
-- A new or changed notification first notes how things are and then reports **changes**, so saving one doesn't
-  send anything until something happens. Turning notifications off (Delivery → *Send notifications*) keeps them
-  watching without sending.
-- Messages are queued in the database and sent from there. If WAHA can't be reached they are retried for up to an
-  hour; if WAHA refuses one (e.g. a number not on WhatsApp) it is marked failed. Every message is listed on the page
-  with its result.
+2. In Settings → **WhatsApp messages**, enter the address as the dashboard's server can reach it (e.g.
+   `http://192.168.1.20:3000`, or `https://waha.your-domain.com` if the dashboard is hosted elsewhere), the API key
+   and the session, then **Save** and **Test the Connection**. It shows whether the session is signed in and which
+   number sends.
+3. Under **Who gets the messages**, add a number with its country code (`+961 70 123 456`) or one of your WhatsApp
+   groups (**Choose a WhatsApp Group**). Each can be sent a test message, or turned off for a while.
+4. Set **quiet hours** and a heading for the messages if you want them.
+5. On the **Rules** page, add rules that send a message: start from an idea (*Tell me when the grid comes and goes*,
+   *Warn me when the battery is low*, *A daily summary at 21:00*, *Tell me when the inverter goes silent*) or make
+   your own.
 
 ## How it works
 
 ```
 DeyeCloud OpenAPI ──► collector (every N min + history queue) ──► MySQL ──► REST API ──► dashboard (ECharts)
-eWeLink Open API + live WebSocket ──► smart devices ───────────────┘   automations (every minute) ──► eWeLink
+eWeLink Open API + live WebSocket ──► smart devices ───────────────┘   rules (every minute) ──► eWeLink, inverter, WhatsApp
 ```
 
 DeyeCloud endpoints used: `/account/token`, `/station/list`, `/station/device`, `/station/latest`,
@@ -399,8 +428,8 @@ DeyeCloud endpoints used: `/account/token`, `/station/list`, `/station/device`, 
 for inverter settings, hourly, `/config/battery`, `/config/system`, `/config/tou` and the live read
 `/strategy/dynamicControl/read` (+ `/readResult`), with `/order/{id}` to follow commands.
 
-Settings are changed **only** when an admin confirms a change on the Inverter settings page, or by the battery
-charging rules an admin set up (which change only the time-of-use slots), through
+Settings are changed **only** when an admin confirms a change on the Inverter settings page, or by rules an
+admin set up that charge the battery (they change only the time-of-use slots), through
 `/order/sys/energyPattern/update`, `/order/sys/workMode/update`, `/order/sys/solarSell/control`,
 `/order/sys/power/update`, `/order/battery/parameter/update`, `/order/battery/modeControl`,
 `/order/sys/tou/switch` and `/order/sys/tou/update`. The collector never changes settings on its own; it only
@@ -424,10 +453,10 @@ live WebSocket (`userOnline`, `update`, `sysmsg`).
 | `collector_runs` | Collector log (kept 30 days) |
 | `inverter_commands` | Inverter setting changes: who, old → new value, DeyeCloud order and outcome |
 | `ewelink_devices` | Smart devices from eWeLink with their last known state; their readings and on/off changes are stored in `metrics` / `readings` / `text_readings` (source type `ewelink`) |
-| `ewelink_actions` | Every command sent to a smart device: by whom (person or automation) and the result (kept a year) |
-| `charging_rules`, `charging_log` | Battery charging rules with their state, and what they did (kept 180 days) |
-| `automations`, `automation_runs` | Automation rules with their state, and what each did and why (kept 180 days) |
-| `notification_rules`, `notification_log` | WhatsApp notification rules with their state, and every message with its recipients and result (kept 180 days) |
+| `ewelink_actions` | Every command sent to a smart device: by whom (person or rule) and the result (kept a year) |
+| `rules`, `rule_runs` | The rules with their state, and what each did and why (kept 180 days) |
+| `charging_log` | What the rules changed in the inverter's time of use to charge the battery |
+| `notification_log` | Every WhatsApp message with who it went to and its result (kept 180 days) |
 | `users`, `settings` | Accounts, preferences and configuration |
 
 **Storage estimate:** a hybrid inverter reports roughly 60–150 numeric readings. At 5-minute polling that is
@@ -458,12 +487,12 @@ page). The model is plain JavaScript in `public/js/insights-model.js` and runs i
 
 ## Security notes
 
-- Only admin accounts can control smart devices, connect eWeLink and create automations; viewers see devices,
-  history and automations read-only. The eWeLink App Secret and tokens are never sent to the browser.
+- Only admin accounts can control smart devices, connect eWeLink and make or change rules; viewers see devices,
+  history and rules read-only. The eWeLink App Secret and tokens are never sent to the browser.
 - Only admin accounts can change inverter settings; viewers see them read-only. Every change is validated
   on the server against safe ranges, confirmed in a dialog listing old → new values, and logged with the user.
-- Only admin accounts can see and change WhatsApp notifications (they hold phone numbers). The WAHA API key is never
-  sent to the browser.
+- Only admin accounts can see and change the WhatsApp set-up and read the messages sent (they hold phone numbers);
+  viewers see only the names of the people a rule messages. The WAHA API key is never sent to the browser.
 - Change the default `admin` / `123456` password straight away. The dashboard reminds you until you do.
 - Passwords are hashed with bcrypt. Sessions are HMAC-signed, HTTP-only, SameSite cookies, and changing
   a password signs out its old sessions. Login attempts are rate-limited.
@@ -484,8 +513,9 @@ page). The model is plain JavaScript in `public/js/insights-model.js` and runs i
   device back (up to twice, one API call each) and logs the command as done, with a note, if it did switch. A
   device eWeLink lists as offline can still be switched from the dashboard for the same reason. Commands that
   really fail usually mean the device is out of reach; moving it closer to the router helps.
-- **Automations don't act**: open the rule's *Check now* to see each condition. "?" means a value is unknown
-  (stale inverter data, no voltage reading for grid/generator, device state not reported yet).
+- **A rule doesn't act**: open it on the Rules page; each condition shows what it sees right now. “Can't tell now”
+  means a value is unknown (stale inverter data, no voltage reading for grid/generator, device state not reported
+  yet).
 - **Gaps in charts**: the logger was offline or the app was asleep. Auto gap-fill re-imports missed
   days, or use *Import history* for a range.
 

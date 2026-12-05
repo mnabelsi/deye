@@ -60,8 +60,7 @@ function createApp() {
   app.use('/api/collector', require('./routes/collector'));
   app.use('/api/inverter', require('./routes/inverter'));
   app.use('/api/ewelink', require('./routes/ewelink').router);
-  app.use('/api/automations', require('./routes/automations'));
-  app.use('/api/charging', require('./routes/charging'));
+  app.use('/api/rules', require('./routes/rules'));
   app.use('/api/event-log', require('./routes/events'));
   app.use('/api/notifications', require('./routes/notifications'));
   app.use('/api', require('./routes/data'));

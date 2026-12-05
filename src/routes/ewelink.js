@@ -90,7 +90,7 @@ router.get('/actions', async (req, res) => {
   const limit = Math.min(500, Math.max(1, parseInt(req.query.limit, 10) || 100));
   const rows = await db.query(
     `SELECT a.*, d.name AS device_name, au.name AS automation_name
-       FROM ewelink_actions a LEFT JOIN ewelink_devices d ON d.deviceid = a.deviceid LEFT JOIN automations au ON au.id = a.automation_id
+       FROM ewelink_actions a LEFT JOIN ewelink_devices d ON d.deviceid = a.deviceid LEFT JOIN rules au ON au.id = a.automation_id
       ORDER BY a.id DESC LIMIT ?`,
     [limit]
   );

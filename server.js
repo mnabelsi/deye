@@ -17,6 +17,7 @@ async function main() {
   for (;;) {
     try {
       await db.migrate();
+      await require('./src/rules').migrateLegacy();
       console.log('[db] Schema ready');
       break;
     } catch (err) {

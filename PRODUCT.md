@@ -61,8 +61,9 @@ smart devices, which the vendor's own app does not combine.
 - Rules wait rather than act when inverter data is stale.
 - Existing capabilities: live power flow; grid forecast and outage patterns; energy totals by day, month
   and year; a chart explorer over every stored reading; battery-size analysis from hourly history;
-  inverter settings read and write; battery charging rules (time-of-use ticks); smart-device control and
-  history; automations; WhatsApp notifications; history import and gap filling; accounts.
+  inverter settings read and write; smart-device control and history; rules (one “when this happens, do
+  that” editor that switches devices, charges the battery through the time-of-use ticks, sends WhatsApp
+  messages and marks moments in the history); history import and gap filling; accounts.
 - Terminology in use: grid, generator, battery level (not only "SOC"), home load, spare solar.
 
 ## Product Principles

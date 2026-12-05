@@ -2,13 +2,13 @@
 'use strict';
 
 /**
- * Mock WAHA (WhatsApp HTTP API) server for trying WhatsApp notifications without a WhatsApp
+ * Mock WAHA (WhatsApp HTTP API) server for trying WhatsApp messages without a WhatsApp
  * account. It answers the endpoints the dashboard uses and shows every message it "sent" on a page.
  *
  *   npm run mock:waha        (http://localhost:4300, API key "demo", session "default")
  *
- * On the Notifications page enter the server http://localhost:4300, API key demo and session
- * default, then add a recipient with any number (numbers starting with 999 are "not on WhatsApp").
+ * In Settings → WhatsApp messages enter the server http://localhost:4300, API key demo and session
+ * default, then add someone with any number (numbers starting with 999 are "not on WhatsApp").
  * Open http://localhost:4300 to see the messages. GET /mock/down?seconds=120 makes the server
  * answer 503 for a while, to see messages wait and go out once it is back; GET /mock/session?status=
  * SCAN_QR_CODE changes the session's status.

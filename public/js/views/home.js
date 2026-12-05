@@ -9,6 +9,7 @@ import { liveModel, watts, TH, SOURCE_IDLE } from '../live-model.js';
 import { flowHtml } from '../flow-diagram.js';
 import { customizeReadings } from '../customize.js';
 import { timetableHtml, timetableKey, summary, nextGrid, todayDate, hm, span } from '../timetable.js';
+import { stateWord } from '../rule-text.js';
 
 const ROW = 4; // px: the board's row unit (see .dash in app.css)
 const SIZE_ORDER = ['s', 'm', 'l', 'xl'];
@@ -329,25 +330,17 @@ const WIDGETS = {
 
   rules: {
     title: 'Rules',
-    desc: 'Your automations and charging rules, with a switch for each.',
+    desc: 'What the app does by itself, with a switch for each rule.',
     sizes: ['s', 'm'],
     flush: true,
     mount(body, env) {
       let data = null;
       body.innerHTML = '<div class="w-head"><div class="w-title">Rules</div></div><div class="w-skel"></div>';
       function draw() {
-        const head = '<div class="w-head" style="margin-bottom:0"><div class="w-title">Rules</div><a class="w-more" href="#/automations">All rules</a></div>';
-        const rows = [];
-        for (const a of data.autos.automations) {
-          const state = !a.enabled ? 'off' : data.autos.paused ? 'paused' : a.matching ? 'active now' : 'waiting';
-          rows.push({ name: a.name, state, on: a.enabled, attrs: `data-kind="automations" data-id="${a.id}"` });
-        }
-        for (const r of data.charging.rules) {
-          const state = !r.enabled ? 'off' : !data.charging.enabled ? 'paused' : r.active ? 'charging now' : 'waiting';
-          rows.push({ name: r.text.replace(/, charge the battery to /, ', charge to '), state, on: r.enabled, attrs: `data-kind="charging" data-id="${r.id}"` });
-        }
+        const head = '<div class="w-head" style="margin-bottom:0"><div class="w-title">Rules</div><a class="w-more" href="#/rules">All rules</a></div>';
+        const rows = data.rules.map((r) => ({ name: r.name, state: stateWord(r, data.paused).text.toLowerCase(), on: r.enabled, attrs: `data-rule="${r.id}"` }));
         if (!rows.length) {
-          body.innerHTML = `${head}<p class="w-empty">No rules yet. A rule switches a device, charges the battery or messages you when something happens.${env.user.isAdmin ? ' <a href="#/automations">Create one</a>.' : ''}</p>`;
+          body.innerHTML = `${head}<p class="w-empty">No rules yet. A rule switches a device, charges the battery or messages you when something happens.${env.user.isAdmin ? ' <a href="#/rules?new=1">Create one</a>.' : ''}</p>`;
           return;
         }
         body.innerHTML = `${head}<div class="g-list">${rows
@@ -356,20 +349,17 @@ const WIDGETS = {
           .join('')}</div>`;
       }
       async function refresh() {
-        data = await env.load('rules', 30000, async () => {
-          const [autos, charging] = await Promise.all([api.get('/api/automations', { runs: 10 }), api.get('/api/charging').catch(() => ({ rules: [], enabled: true }))]);
-          return { autos, charging };
-        });
+        data = await env.load('rules', 30000, () => api.get('/api/rules', { runs: 10 }));
         draw();
       }
       body.addEventListener('click', async (e) => {
-        const t = e.target.closest('.toggle[data-kind]');
+        const t = e.target.closest('.toggle[data-rule]');
         if (!t) return;
         const on = !t.classList.contains('on');
         t.classList.toggle('on', on);
         t.disabled = true;
         try {
-          await api.post(`/api/${t.dataset.kind}/${t.dataset.id}/enabled`, { enabled: on });
+          await api.post(`/api/rules/${t.dataset.rule}/enabled`, { enabled: on });
         } catch (err) {
           toast(err.message, 'err');
         }

@@ -294,7 +294,7 @@ async function logAction(dev, params, actor, status, message) {
 
 /**
  * Sends params to one device and logs it. actor: { source: 'user'|'automation', userId, username,
- * automationId }. Resolves { ok, message, device }; a refused command is logged, not thrown.
+ * automationId } ('automation' and automationId are a rule and its id). Resolves { ok, message, device }; a refused command is logged, not thrown.
  */
 async function command(deviceid, params, actor, c) {
   const dev = await load(deviceid);
@@ -409,7 +409,7 @@ async function history(deviceid, { from, to, cloud = false }) {
     }
   }
   const actions = await db.query('SELECT * FROM ewelink_actions WHERE deviceid = ? AND created_ts BETWEEN ? AND ? ORDER BY id DESC LIMIT 500', [dev.deviceid, from, to]);
-  const automationNames = new Map((await db.query('SELECT id, name FROM automations')).map((a) => [a.id, a.name]));
+  const automationNames = new Map((await db.query('SELECT id, name FROM rules')).map((a) => [a.id, a.name]));
   const out = {
     metrics: metrics.map((m) => ({ id: m.id, key: m.mkey, label: m.name || m.mkey, unit: m.unit || '', kind: m.value_kind, lastValue: m.value_kind === 'number' ? m.last_value_num : m.last_value_text, lastTs: m.last_ts })),
     events: events.map((e) => ({ metricId: e.metric_id, ts: e.ts, value: e.value })),
@@ -421,7 +421,7 @@ async function history(deviceid, { from, to, cloud = false }) {
       summary: a.summary,
       source: a.source,
       user: a.username,
-      automation: a.automation_id ? automationNames.get(a.automation_id) || `Automation ${a.automation_id}` : null,
+      automation: a.automation_id ? automationNames.get(a.automation_id) || `Rule ${a.automation_id}` : null,
       automationId: a.automation_id,
       status: a.status,
       message: a.message,

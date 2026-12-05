@@ -2,14 +2,14 @@
 
 // Events and patterns, worked out from the stored readings rather than recorded as they happen:
 // when the grid and the generator came on and went off, when the battery crossed chosen levels,
-// and when custom conditions started and stopped holding. Because they come from history, they
-// cover everything that was imported, and "grid on" means the same as on Home and in
-// automations (public/js/flow.js).
+// and when the rules that are marked in the history started and stopped holding. Because they come
+// from history, they cover everything that was imported, and "grid on" means the same as on Home
+// and in rules (public/js/flow.js).
 
 const db = require('./db');
 const settings = require('./settings');
 const { liveStations, flow } = require('./live');
-const automations = require('./automations');
+const conditions = require('./conditions');
 const schedule = require('./schedule');
 
 const STEP = 60; // s: readings are grouped to the minute
@@ -21,16 +21,9 @@ const MAX_DAYS = 400;
 const MAX_EVENTS = 4000;
 const USUAL_SHARE = 0.6; // "usually on" in an hour of the day: on this share of the time
 const SOLAR_ON = 50; // W above which the panels count as producing
-const RULE_TYPES = ['soc', 'power', 'battery', 'reading', 'source'];
 const POWER_ROLES = ['solar', 'load', 'grid', 'generator', 'battery'];
 
 const nowSec = () => Math.floor(Date.now() / 1000);
-
-function badRequest(message) {
-  const err = new Error(message);
-  err.status = 400;
-  return err;
-}
 
 // ---------- settings ----------
 
@@ -49,45 +42,9 @@ async function setLevels(input) {
   return list;
 }
 
-function cleanRule(input) {
-  const name = String((input && input.name) || '').trim().slice(0, 120);
-  if (!name) throw badRequest('Give the event a name');
-  const condition = automations.cleanCondition(input.condition);
-  if (!RULE_TYPES.includes(condition.type)) throw badRequest('Events can only watch inverter readings');
-  return { name, rule: { condition } };
-}
-
-async function rules() {
-  const rows = await db.query('SELECT * FROM event_rules ORDER BY id');
-  const out = [];
-  for (const r of rows) {
-    try {
-      out.push({ id: r.id, name: r.name, condition: JSON.parse(r.rule).condition });
-    } catch {
-      /* unreadable rule: skip it */
-    }
-  }
-  return out;
-}
-
-async function saveRule(id, input, username) {
-  const r = cleanRule(input);
-  const now = nowSec();
-  if (id) {
-    const res = await db.query('UPDATE event_rules SET name = ?, rule = ?, updated_ts = ? WHERE id = ?', [r.name, JSON.stringify(r.rule), now, id]);
-    if (!res.affectedRows) {
-      const err = new Error('Event not found');
-      err.status = 404;
-      throw err;
-    }
-    return id;
-  }
-  const ins = await db.query('INSERT INTO event_rules (name, rule, created_by, created_ts, updated_ts) VALUES (?, ?, ?, ?, ?)', [r.name, JSON.stringify(r.rule), username || null, now, now]);
-  return ins.insertId;
-}
-
-async function deleteRule(id) {
-  await db.query('DELETE FROM event_rules WHERE id = ?', [id]);
+/** The rules that are marked in the history: { id, name, match, conditions }. */
+function rules() {
+  return require('./rules').recorded();
 }
 
 // ---------- helpers ----------
@@ -160,20 +117,27 @@ function holds(c, v) {
       return on === null ? null : on === (c.state === 'on');
     }
     case 'soc':
-      return v.soc === null ? null : automations.compare(v.soc, c.op, c.value);
+      return v.soc === null ? null : conditions.compare(v.soc, c.op, c.value);
     case 'power': {
-      const w = automations.powerValue(c.node, v);
-      return w === null ? null : automations.compare(w, c.op, c.value);
+      const w = conditions.powerValue(c.node, v);
+      return w === null ? null : conditions.compare(w, c.op, c.value);
     }
     case 'battery':
       return v.battery === null ? null : (v.battery < -15 ? 'charging' : v.battery > 15 ? 'discharging' : 'idle') === c.state;
     case 'reading': {
       const x = v.reading(c.metricId);
-      return x === null ? null : automations.compare(x, c.op, c.value);
+      return x === null ? null : conditions.compare(x, c.op, c.value);
     }
     default:
       return null;
   }
+}
+
+/** Whether a marked rule's conditions hold for one set of readings (null when it can't be told). */
+function rulesHold(rule, v) {
+  const rs = rule.conditions.map((c) => holds(c, v));
+  if (rule.match === 'any') return rs.some((x) => x === true) ? true : rs.some((x) => x === null) ? null : false;
+  return rs.some((x) => x === false) ? false : rs.some((x) => x === null) ? null : true;
 }
 
 /** Hours of the day a source is usually on, as [[fromHour, toHour]] (toHour exclusive, may pass 24). */
@@ -210,7 +174,7 @@ async function build({ stationId, from, to, withForecast = false, withLanes = fa
   from = Math.max(Number.isFinite(from) ? from : to - 7 * 86400, to - MAX_DAYS * 86400);
   const { stations } = await liveStations();
   const station = stations.find((s) => s.id === String(stationId)) || stations[0];
-  const tz = (await automations.timeZone()).timeZone;
+  const tz = (await conditions.timeZone()).timeZone;
   const socLevels = await levels();
   const customs = await rules();
   const base = { from, to, timeZone: tz, levels: socLevels, rules: customs, stations: stations.map((s) => ({ id: s.id, name: s.name })) };
@@ -226,13 +190,13 @@ async function build({ stationId, from, to, withForecast = false, withLanes = fa
   const hasGrid = !r.grid.hidden && (roles.grid.length > 0 || roles.gridVoltage.length > 0);
   const hasGenerator = !r.generator.hidden && roles.generator.length > 0;
 
-  const needPower = customs.some((c) => c.condition.type === 'power' || c.condition.type === 'battery');
+  const needPower = customs.some((c) => c.conditions.some((x) => x.type === 'power' || x.type === 'battery'));
   const ids = new Set();
   for (const [role, parts] of Object.entries(roles)) {
     if (!needPower && ['solar', 'load', 'battery'].includes(role) && !(withLanes && role === 'solar')) continue;
     for (const p of parts) ids.add(p.id);
   }
-  for (const c of customs) if (c.condition.type === 'reading') ids.add(c.condition.metricId);
+  for (const c of customs) for (const x of c.conditions) if (x.type === 'reading') ids.add(x.metricId);
 
   const rows = ids.size
     ? await db.query(
@@ -264,8 +228,8 @@ async function build({ stationId, from, to, withForecast = false, withLanes = fa
   };
   const sourceOn = (voltRole, power, t) => {
     const metric = presenceUnit(voltRole);
-    if (!metric) return power === null ? null : Math.abs(power) > automations.SOURCE_IDLE;
-    const on = f.sourceOn({ hidden: false, parts: [{ metric }], value: node(voltRole, t) }, power, automations.SOURCE_IDLE);
+    if (!metric) return power === null ? null : Math.abs(power) > conditions.SOURCE_IDLE;
+    const on = f.sourceOn({ hidden: false, parts: [{ metric }], value: node(voltRole, t) }, power, conditions.SOURCE_IDLE);
     return on;
   };
 
@@ -356,7 +320,7 @@ async function build({ stationId, from, to, withForecast = false, withLanes = fa
     }
 
     customs.forEach((c, i) => {
-      const on = holds(c.condition, v);
+      const on = rulesHold(c, v);
       const chg = feed(ruleTr[i], t, on);
       if (chg) push({ kind: 'custom', ruleId: c.id, name: c.name, on, ...chg });
     });
@@ -526,4 +490,4 @@ async function timetable(stationId, count) {
   };
 }
 
-module.exports = { build, forecasts, timetable, levels, setLevels, rules, saveRule, deleteRule };
+module.exports = { build, forecasts, timetable, levels, setLevels };
