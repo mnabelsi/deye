@@ -57,6 +57,19 @@ export function show(field, v, fields) {
   return JSON.stringify(v);
 }
 
+/**
+ * A logged change as people read it. The two charge currents are stored in the inverter's own
+ * amps; they read here as on the page: AC amps first, the inverter's amps as the reference.
+ */
+export function changeText(c, fields, volts = NOMINAL_BATTERY_VOLTS) {
+  if (c.field === 'touSlots' && c.oldValue) return slotChanges(c.oldValue, c.newValue).join('; ') || 'no change';
+  if (SPEEDS.some((s) => s[0] === c.field) && given(c.newValue)) {
+    const ac = (v) => (given(v) ? toAc(Number(v), volts) : '?');
+    return `≈ ${ac(c.oldValue)} → ${ac(c.newValue)} A AC (${given(c.oldValue) ? c.oldValue : '?'} → ${c.newValue} A on the inverter)`;
+  }
+  return `${show(c.field, c.oldValue, fields)} → ${show(c.field, c.newValue, fields)}`;
+}
+
 // What differs between two sets of time-of-use slots, one line per changed slot.
 export function slotChanges(before, after) {
   const each = (after || [])
@@ -228,7 +241,7 @@ export async function mount(root, ctx) {
         ${cmds.map((c) => {
           const [cls, label] = STATUS[c.status] || ['', c.status];
           return `<tr><td class="nowrap">${esc(fmtTime(c.createdTs))}</td><td>${esc(c.user || '')}</td><td>${esc(c.label)}</td>
-            <td>${c.field === 'touSlots' && c.oldValue ? esc(slotChanges(c.oldValue, c.newValue).join('; ') || 'no change') : `${esc(show(c.field, c.oldValue, fields))} → <b>${esc(show(c.field, c.newValue, fields))}</b>`}</td>
+            <td>${esc(changeText(c, fields, volts()))}</td>
             <td><span class="badge ${cls}">${esc(label)}</span>${c.message ? `<div class="small faint">${esc(c.message)}</div>` : ''}</td></tr>`;
         }).join('')}</tbody></table></div>${all.length > cmds.length ? `<p class="small muted" style="margin:12px 0 0">Earlier ones are in <a href="#/activity?show=devices">Activity</a>.</p>` : ''}`
       : '<p class="small muted" style="margin:0">Nothing has been changed from this app yet.</p>';

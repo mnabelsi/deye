@@ -4,7 +4,7 @@
 import { api } from '../api.js';
 import { $, $$, esc, icon } from '../util.js';
 import { describeEvent } from './home.js';
-import { show, slotChanges, STATUS } from './inverter.js';
+import { changeText, STATUS } from './inverter.js';
 
 const PERIODS = [['1', 'Today'], ['7', '7 days'], ['30', '30 days']];
 const FILTERS = [['all', 'Everything'], ['power', 'Power'], ['rules', 'Rules'], ['devices', 'Devices'], ['messages', 'Messages']];
@@ -104,7 +104,7 @@ export async function mount(root, ctx) {
         // What the rules changed to charge the battery is already told by their own rows
         // ("Battery charging"); only a change of theirs that failed is worth a second row.
         if (!bad && c.system && BY_RULES.includes(c.user)) continue;
-        const change = c.field === 'touSlots' && c.oldValue ? slotChanges(c.oldValue, c.newValue).join('; ') || 'no change' : `${show(c.field, c.oldValue, inverters.fields)} → ${show(c.field, c.newValue, inverters.fields)}`;
+        const change = changeText(c, inverters.fields);
         items.push({ ts: c.createdTs, group: 'devices', dot: bad ? 'bad' : '', text: `Inverter${many ? ` ${i.sn}` : ''}: ${c.label} changed${bad ? ' (failed)' : ''}`, detail: [change, c.user ? `by ${c.user}` : '', (STATUS[c.status] || ['', c.status])[1], c.message].filter(Boolean).join(' · '), href: `#/inverter?sn=${encodeURIComponent(i.sn)}` });
       }
     }
