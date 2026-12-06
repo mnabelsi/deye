@@ -38,6 +38,7 @@ On a phone the five areas are a tab bar at the bottom; Settings is the gear in t
   - **Next grid power** – when the grid is expected, or until when it should stay, and how likely that is.
   - **Right now** – solar, home, battery, grid and generator, and since when each source has been on or off.
   - **Where today's power came from** – today's energy by source, including what the battery gave.
+  - **Bills this month** – what the grid and the generator cost so far this month, at the prices you set.
   - **Devices** and **Rules** – switch smart devices and pause or resume rules without leaving Home.
   - **Power today**, **Recent activity**, and **Power flow** (the animated diagram with a breakdown of where solar
     goes and what feeds the home; a **W / A** toggle shows watts or amps).
@@ -59,6 +60,12 @@ On a phone the five areas are a tab bar at the bottom; Settings is the gear in t
 - **Energy** – daily / monthly / yearly totals of what you care about: solar, grid, generator and consumption,
   each source's share of supply, and self-sufficiency (battery charge/discharge and export can be switched on).
   Generator energy is worked out from its stored power readings, since DeyeCloud's daily statistics have none.
+- **Bills** – give the grid and the generator each a price per kWh and a monthly fee (Explore → Energy →
+  **Prices**, in your currency) and Energy lists every month's bill per source: the month's kWh × the price + the
+  fee. Prices are saved from a month on, so next month's new price leaves earlier bills as they were; to correct
+  an earlier month, pick it under **From**. Months before the first one saved use its prices. The **Bills this
+  month** widget puts the running bill on Home. The kWh are the inverter's measurements, not the supplier's meter,
+  so expect a small difference from the paper bill.
 - **Battery insights** – from your stored hourly history (e.g. the last 12 months), the battery size you would need to be
   fully self-sufficient on solar, to never need the generator (solar + grid), or to never need the grid (solar +
   generator). Shows how much each size covers, how your current battery (estimated from the data) does, night use,

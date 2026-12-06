@@ -838,6 +838,24 @@ p.edit-wide { display: block; margin: 0; }
 .w-card.quiet .w-title { color: var(--text-2); }
 .w-card.quiet p { color: var(--text-2); }
 
+/* bills: the month's total, sized to the card so a long amount still fits */
+.bill-total { font: 700 clamp(26px, 13cqi, 44px)/1.05 var(--font-display); letter-spacing: -0.03em; margin: 4px 0 6px; white-space: nowrap; }
+.g-row.bill .g-text small { white-space: normal; }
+.table.bills td { white-space: nowrap; }
+/* On a phone each month becomes a block: its name, then one line per source and the total. */
+@media (max-width: 600px) {
+  .table.bills, .table.bills tbody { display: block; }
+  .table.bills thead { display: none; }
+  .table.bills tr { display: block; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .table.bills tr:first-child { padding-top: 0; }
+  .table.bills tr:last-child { border-bottom: 0; padding-bottom: 0; }
+  .table.bills td, .table.bills td.num { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 12px; padding: 4px 0; border: 0; text-align: left; white-space: normal; }
+  .table.bills tbody tr:hover td { background: none; }
+  .table.bills td[data-l]::before { content: attr(data-l); color: var(--text-2); }
+  .table.bills td:first-child { display: block; font-weight: 600; font-size: 16px; }
+  .table.bills td .small { flex-basis: 100%; }
+}
+
 /* grouped list rows: Right now, Devices, Rules, Activity */
 .g-list { margin-top: 4px; }
 .g-row { display: flex; align-items: center; gap: 11px; min-height: 44px; padding: 9px 0; border-top: 1px solid var(--border); font-size: 15px; }
