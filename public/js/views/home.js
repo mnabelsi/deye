@@ -11,6 +11,7 @@ import { customizeReadings } from '../customize.js';
 import { timetableHtml, timetableKey, summary, nextGrid, todayDate, hm, span } from '../timetable.js';
 import { stateWord } from '../rule-text.js';
 import { rangeToTimes, seriesColors, viewHref, RANGE_NAME } from '../chart-view.js';
+import { fmtMoney, billParts, generatorParam } from '../bills.js';
 
 const ROW = 4; // px: the board's row unit (see .dash in app.css)
 const SIZE_ORDER = ['s', 'm', 'l', 'xl'];
@@ -270,6 +271,33 @@ const WIDGETS = {
         body.innerHTML = `<div class="w-title">${esc(title)}</div>${bar}
           <div class="share-key">${parts.map((p) => `<span><i style="background:var(${p.color})"></i><b>${esc(kwh(p.v))}</b> ${esc(p.name)}</span>`).join('')}${e.consumptionValue !== undefined ? `<span><b>${esc(kwh(e.consumptionValue))}</b> used</span>` : ''}</div>
           ${!s.energyDay ? '<p class="w-note">Daily totals arrive with the next collection.</p>' : ''}`;
+      }
+      return { refresh };
+    },
+  },
+
+  bills: {
+    title: 'Bills this month',
+    desc: 'What the grid and the generator cost so far this month, at the prices you set.',
+    sizes: ['s', 'm'],
+    mount(body, env) {
+      const head = '<div class="w-head" style="margin-bottom:0"><div class="w-title">Bills this month</div><a class="w-more" href="#/energy">All bills</a></div>';
+      body.innerHTML = `${head}<div class="w-skel"></div>`;
+      async function refresh() {
+        const m = env.model;
+        const d = await env.load('bills', 55000, () => api.get('/api/bills', { stationId: m.station.id, gen: generatorParam(m.f), tz: Intl.DateTimeFormat().resolvedOptions().timeZone }));
+        const month = d.months.find((x) => x.current);
+        const priced = month ? d.sources.filter((s) => month.sources[s].total !== null) : [];
+        if (!priced.length) {
+          body.innerHTML = `${head}<p class="w-empty">No prices set for this month.${env.user.isAdmin ? ' <a href="#/energy?prices=1">Set prices</a>' : ''}</p>`;
+          return;
+        }
+        const color = { grid: '--grid', generator: '--generator' };
+        const rows = priced.map((s) => {
+          const b = month.sources[s];
+          return `<div class="g-row bill"><i style="background:var(${color[s]})"></i><span class="g-text"><span class="g-name">${esc(m.names[s])}</span><small>${esc(billParts(b, d.currency))}</small></span><span class="g-val">${esc(fmtMoney(b.total, d.currency))}</span></div>`;
+        });
+        body.innerHTML = `${head}<div class="bill-total">${esc(fmtMoney(month.total, d.currency))}</div><div class="g-list">${rows.join('')}</div>`;
       }
       return { refresh };
     },

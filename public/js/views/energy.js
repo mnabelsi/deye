@@ -2,6 +2,7 @@ import { api } from '../api.js';
 import { $, $$, esc, icon, cssVar, fmtEnergy, fmtNumber, localDateStr } from '../util.js';
 import { createBarChart } from '../charts.js';
 import { DEFAULT_NAMES, resolveFlow, sourceNames } from '../flow.js';
+import { fmtMoney, monthName, billParts, generatorParam, editPrices } from '../bills.js';
 
 // Where the electricity came from (solar, grid, generator) and how much was used. The first four
 // are in an order validated for colour-vision separation; the rest start hidden.
@@ -50,14 +51,13 @@ export async function mount(root, ctx) {
     hidden: new Set(['gridValue', 'chargeValue', 'dischargeValue']),
     mode: 'chart',
     rows: [],
+    bills: null,
   };
 
   // The generator's energy is computed from whichever reading feeds Home's generator reading.
   function sourcesFor(stationId) {
     const s = live.stations.find((x) => x.id === stationId);
-    const gen = s ? resolveFlow(s).generator : null;
-    const genParts = gen && !gen.hidden ? gen.parts : [];
-    return { names: sourceNames(s), gen: genParts.map((p) => `${p.metric.id}:${p.scale}`).join(',') };
+    return { names: sourceNames(s), gen: s ? generatorParam(resolveFlow(s)) : '' };
   }
   let src = sourcesFor(st.station);
   let SERIES = seriesFor(src.names, Boolean(src.gen));
@@ -86,6 +86,10 @@ export async function mount(root, ctx) {
         <div class="chart" id="chart"></div>
         <div id="table" class="hidden"></div>
         <p class="small faint" style="margin-top:8px" id="footnote"></p>
+      </div>
+      <div class="card hidden" id="bills-card">
+        <div class="card-head"><h2>Bills</h2>${ctx.user.isAdmin ? '<button class="btn" id="prices">Prices</button>' : ''}</div>
+        <div id="bills"></div>
       </div>
     </div>`;
 
@@ -163,7 +167,57 @@ export async function mount(root, ctx) {
     if (!empty && st.mode === 'chart') chart.chart.resize();
   }
 
+  // One row per month of the range, each source's bill with how it adds up.
+  function renderBills() {
+    const b = st.bills;
+    const card = $('#bills-card', root);
+    const priced = Boolean(b && b.prices.some((p) => b.sources.some((s) => p[s].kwh > 0 || p[s].fee > 0)));
+    card.classList.toggle('hidden', !b || (!priced && !ctx.user.isAdmin));
+    if (!b) return;
+    if (!priced) {
+      $('#bills', root).innerHTML = '<p class="muted" style="margin:0">Set the price per kWh and the monthly fee of each source to see your bills.</p>';
+      return;
+    }
+    const shown = b.sources.filter((s) => b.months.some((m) => m.sources[s].total !== null));
+    if (!shown.length) {
+      $('#bills', root).innerHTML = '<p class="muted" style="margin:0">No bills in this range.</p>';
+      return;
+    }
+    const cell = (bill, name) => bill.total === null
+      ? `<td class="num" data-l="${esc(name)}"><span class="faint">—</span></td>`
+      : `<td class="num" data-l="${esc(name)}"><b>${esc(fmtMoney(bill.total, b.currency))}</b><div class="small faint">${esc(billParts(bill, b.currency))}</div></td>`;
+    $('#bills', root).innerHTML = `<div class="table-wrap tall"><table class="table bills"><thead><tr><th>Month</th>${shown.map((s) => `<th class="num">${esc(src.names[s])}</th>`).join('')}${shown.length > 1 ? '<th class="num">Total</th>' : ''}</tr></thead>
+      <tbody>${b.months.map((m) => `<tr><td>${esc(monthName(m.month))}${m.current ? ' <span class="faint">so far</span>' : ''}</td>${shown.map((s) => cell(m.sources[s], src.names[s])).join('')}${shown.length > 1 ? `<td class="num" data-l="Total"><b>${esc(fmtMoney(m.total, b.currency))}</b></td>` : ''}</tr>`).join('')}</tbody></table></div>`;
+  }
+
+  let billsAsked = 0;
+  async function loadBills() {
+    const asked = ++billsAsked;
+    let bills = null;
+    try {
+      bills = await api.get('/api/bills', {
+        stationId: st.station,
+        from: st.from.slice(0, 7),
+        to: st.to.slice(0, 7),
+        gen: src.gen,
+        tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      });
+    } catch {
+      bills = null;
+    }
+    if (asked !== billsAsked) return;
+    st.bills = bills;
+    renderBills();
+  }
+
+  async function openPrices() {
+    if (!st.bills || !ctx.user.isAdmin) return;
+    if (await editPrices({ stationId: st.station, names: src.names, bills: st.bills })) await loadBills();
+  }
+
+  let billsReady = null;
   async function load() {
+    billsReady = loadBills();
     chart.loading(true);
     try {
       const res = await api.get('/api/energy', {
@@ -220,6 +274,7 @@ export async function mount(root, ctx) {
   };
   $('#from', root).onchange = onDate;
   $('#to', root).onchange = onDate;
+  if ($('#prices', root)) $('#prices', root).onclick = openPrices;
   if ($('#station', root)) {
     $('#station', root).onchange = (e) => {
       st.station = e.target.value;
@@ -233,5 +288,7 @@ export async function mount(root, ctx) {
   sync();
   renderPills();
   await load();
+  // Home's bills widget links here to set the prices.
+  if (ctx.params.get('prices')) billsReady.then(openPrices);
   return () => chart.dispose();
 }
